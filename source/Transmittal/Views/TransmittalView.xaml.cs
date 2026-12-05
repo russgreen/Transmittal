@@ -473,7 +473,9 @@ public partial class TransmittalView : Window
     {
         var lines = conflicts
             .Take(20)
-            .Select(x => $"{x.SheetNumber} ({x.ExportFormat})");
+            .Select(x => string.Join(" - ", new[] { x.Project, x.Originator, x.Volume, x.Level, x.Type, x.Role, x.SheetNumber, x.Revision }
+            .Where(s => !string.IsNullOrWhiteSpace(s))) + $" ({x.ExportFormat})")
+            .Order();
 
         var content = string.Join(Environment.NewLine, lines);
         if (conflicts.Count > 20)

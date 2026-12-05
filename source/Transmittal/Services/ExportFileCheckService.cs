@@ -131,6 +131,13 @@ internal class ExportFileCheckService : IExportFileCheckService
         {
             SheetId = sheet.ID,
             SheetNumber = sheet.DrgNumber ?? string.Empty,
+            Project = sheet.DrgProj ?? string.Empty,
+            Originator = sheet.DrgOriginator ?? string.Empty,
+            Role = sheet.DrgRole ?? string.Empty,
+            Type = sheet.DrgType ?? string.Empty,
+            Volume = sheet.DrgVolume ?? string.Empty,
+            Level = sheet.DrgLevel ?? string.Empty,
+            Revision = sheet.DrgRev ?? string.Empty,
             ExportFormat = exportFormatType,
             OutputPath = outputPath,
             FileExists = File.Exists(outputPath)
