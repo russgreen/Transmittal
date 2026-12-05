@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Transmittal.Converters;
+using Transmittal.Library.Extensions;
 using Transmittal.Library.Services;
 using Transmittal.Models;
 
@@ -475,7 +476,7 @@ public partial class TransmittalView : Window
             .Take(20)
             .Select(x => string.Join(" - ", new[] { x.Project, x.Originator, x.Volume, x.Level, x.Type, x.Role, x.SheetNumber, x.Revision }
             .Where(s => !string.IsNullOrWhiteSpace(s))) + $" ({x.ExportFormat})")
-            .Order();
+            .OrderBy(x => x);
 
         var content = string.Join(Environment.NewLine, lines);
         if (conflicts.Count > 20)
