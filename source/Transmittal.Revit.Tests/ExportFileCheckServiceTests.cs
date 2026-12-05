@@ -230,6 +230,67 @@ public class ExportFileCheckServiceTests
     }
 
     [Test]
+    public async Task CheckExportFilesAsync_IncludesTypeVolumeAndLevelInResults()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ExportTest_{Guid.NewGuid()}");
+        var settingsService = CreateMockSettingsService(drawingIssueStore: tempDir);
+        var sut = CreateExportFileCheckService(settingsService);
+
+        var sheet = CreateDrawingSheet(sheetNumber: "0001", volume: "B1", level: "03", type: "DR", role: "S", originator: "ABC");
+        sheet.DrgProj = "PRJ1";
+
+        var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheet },
+            enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false);
+
+        await Assert.That(results).Count().IsEqualTo(1);
+        await Assert.That(results[0].Project).IsEqualTo("PRJ1");
+        await Assert.That(results[0].Originator).IsEqualTo("ABC");
+        await Assert.That(results[0].Role).IsEqualTo("S");
+        await Assert.That(results[0].Type).IsEqualTo("DR");
+        await Assert.That(results[0].Volume).IsEqualTo("B1");
+        await Assert.That(results[0].Level).IsEqualTo("03");
+        await Assert.That(results[0].SheetNumber).IsEqualTo("0001");
+    }
+
+    [Test]
+    public async Task CheckExportFilesAsync_SameNumberDifferentLevels_CorrectlyIdentifiesPerLevelFiles()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ExportTest_{Guid.NewGuid()}");
+        Directory.CreateDirectory(tempDir);
+
+        var settingsService = CreateMockSettingsService(drawingIssueStore: tempDir);
+        var sut = CreateExportFileCheckService(settingsService);
+
+        var sheetL00 = CreateDrawingSheet(sheetNumber: "0001", volume: "AA", level: "00");
+        var sheetL01 = CreateDrawingSheet(sheetNumber: "0001", volume: "AA", level: "01");
+
+        // Only the level 01 file exists
+        var filePathL01 = BuildExpectedOutputPath(settingsService, sheetL01, ExportFormatType.PDF, ".pdf");
+        Directory.CreateDirectory(Path.GetDirectoryName(filePathL01)!);
+        File.WriteAllText(filePathL01, "test");
+
+        try
+        {
+            var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheetL00, sheetL01 },
+                enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false);
+
+            await Assert.That(results).Count().IsEqualTo(2);
+
+            var resultL00 = results.First(r => r.Level == "00");
+            var resultL01 = results.First(r => r.Level == "01");
+
+            await Assert.That(resultL00.FileExists).IsFalse();
+            await Assert.That(resultL01.FileExists).IsTrue();
+            await Assert.That(resultL01.OutputPath).IsEqualTo(filePathL01);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task CheckExportFilesAsync_WithMultipleFormats_ChecksAllFormats()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"ExportTest_{Guid.NewGuid()}");

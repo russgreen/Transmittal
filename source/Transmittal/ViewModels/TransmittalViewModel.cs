@@ -1565,7 +1565,16 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
             _useExistingExportedFiles = true;
             foreach (var conflict in conflicts)
             {
-                _existingFilesToReuse[GetFileReuseKey(conflict.SheetNumber, conflict.ExportFormat)] = conflict.OutputPath;
+                _existingFilesToReuse[GetFileReuseKey(
+                    conflict.Project, 
+                    conflict.Originator, 
+                    conflict.Volume, 
+                    conflict.Level, 
+                    conflict.Type, 
+                    conflict.Role, 
+                    conflict.SheetNumber,
+                    conflict.Revision, 
+                          conflict.ExportFormat)] = conflict.OutputPath;
             }
 
             return true;
@@ -1603,7 +1612,17 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
     private bool TryAddExistingExportedFile(DrawingSheetModel drawingSheet, Enums.ExportFormatType format)
     {
-        if (!_existingFilesToReuse.TryGetValue(GetFileReuseKey(drawingSheet.DrgNumber, format), out var existingFilePath))
+        var reuseKey = GetFileReuseKey(
+            drawingSheet.DrgProj, 
+            drawingSheet.DrgOriginator, 
+            drawingSheet.DrgVolume, 
+            drawingSheet.DrgLevel, 
+            drawingSheet.DrgType, 
+            drawingSheet.DrgRole, 
+            drawingSheet.DrgNumber, 
+            drawingSheet.DrgRev,
+            format);
+        if (!_existingFilesToReuse.TryGetValue(reuseKey, out var existingFilePath))
         {
             return false;
         }
@@ -1731,9 +1750,9 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         });
     }
 
-    private static string GetFileReuseKey(string sheetNumber, Enums.ExportFormatType format)
+    private static string GetFileReuseKey(string project, string originator, string volume, string level, string type, string role, string sheetNumber, string revision, Enums.ExportFormatType format)
     {
-        return $"{sheetNumber}:{format}";
+        return $"{project?.Trim()}|{originator?.Trim()}|{volume?.Trim()}|{level?.Trim()}|{type?.Trim()}|{role?.Trim()}|{sheetNumber?.Trim()}|{revision?.Trim()}:{format}";
     }
 
     private void ExportSheetToPDF(DrawingSheetModel drawingSheet, ViewSet views, string fileName, int totalSheets)
