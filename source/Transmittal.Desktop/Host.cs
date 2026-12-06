@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Serilog.Debugging;
 using Serilog.Events;
 using Serilog.Formatting.Json;
 using Serilog.Sinks.GoogleAnalytics;
@@ -31,7 +32,7 @@ internal static class Host
         var userName = Environment.UserName.Replace("\\", "_").Replace("/", "_");
         var machineName = Environment.MachineName.Replace("\\", "_").Replace("/", "_");
         var cultureInfo = Thread.CurrentThread.CurrentCulture;
-        var regionInfo = new RegionInfo(cultureInfo.LCID);
+        var regionInfo = new RegionInfo(cultureInfo.Name);
         var clientId = ClientIdProvider.GetOrCreateClientId();
 
         var loggerConfigTransmittal = new LoggerConfiguration()
@@ -63,7 +64,7 @@ internal static class Host
                 opts.FlushPeriod = TimeSpan.FromSeconds(1);
                 opts.BatchSizeLimit = 1;
                 opts.MaxEventsPerRequest = 1;
-                opts.IncludePredicate = e => e.Properties.ContainsKey("UsageTracking");
+                opts.IncludePredicate = e => e.Properties.ContainsKey("UsageTracking") || e.Level == LogEventLevel.Fatal;
 
                 opts.GlobalParams["app_version"] = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString();
                 opts.GlobalParams["app_country"] = regionInfo.EnglishName;
@@ -94,6 +95,28 @@ internal static class Host
 
         Log.Logger = loggerConfigTransmittal.CreateLogger();
 
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            var ex = args.ExceptionObject as Exception;
+            if (ex is not null)
+            {
+                Log.Logger.Fatal(ex, "Unhandled AppDomain exception. IsTerminating={IsTerminating}", args.IsTerminating);
+            }
+            else
+            {
+                Log.Logger.Fatal("Unhandled AppDomain exception. IsTerminating={IsTerminating}; Object={ExceptionObject}", args.IsTerminating, args.ExceptionObject);
+            }
+            // Last chance to flush the sink
+            Log.CloseAndFlush();
+        };
+
+        System.Windows.Application.Current.DispatcherUnhandledException += (_, e) =>
+        {
+            Log.Logger.Fatal(e.Exception, "Unhandled WPF dispatcher exception");
+            e.Handled = true; // keep app alive
+            Log.CloseAndFlush(); // flush batched sink
+        };
+
         _host = Microsoft.Extensions.Hosting.Host
         .CreateDefaultBuilder()
         .UseSerilog()
@@ -119,6 +142,7 @@ internal static class Host
 
             services.AddTransient<IDataConnection, SQLiteDataAccess>();
             services.AddTransient<IContactDirectoryService, ContactDirectoryService>();
+            services.AddTransient<IDirectoryImportService, DirectoryImportService>();
             services.AddTransient<ITransmittalService, TransmittalService>();
             services.AddTransient<IFileTransferService, FileTransferService>();
 
@@ -126,6 +150,7 @@ internal static class Host
             services.AddTransient<TransmittalViewModel>();
             services.AddTransient<ArchiveViewModel>();
             services.AddTransient<DirectoryViewModel>();
+            services.AddTransient<ImportDirectoryViewModel>();
             services.AddTransient<AboutViewModel>();
             services.AddTransient<SettingsViewModel>();
             services.AddTransient<ICallingViewModelFactory, CallingViewModelFactory>();

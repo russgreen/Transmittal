@@ -35,29 +35,31 @@ public class FileTransferService : IFileTransferService
         _browserUserDataDirectory = GetBrowserUserDataDirectory();
     }
 
-    public async Task<bool> PrepareFileTransferUploadAsync(List<string> filePaths)
+    public async Task<bool> PrepareFileTransferUploadAsync(string filesManifestPath)
     {
         switch (_settingsService.GlobalSettings.FileTransferType)
         {
             case Enums.FileTransferType.WeTransfer:
-                return await WeTransfer(filePaths);
+                return await WeTransfer(filesManifestPath);
 
             case Enums.FileTransferType.Smash:
-                return await Smash(filePaths);
+                return await Smash(filesManifestPath);
 
             default:
                 throw new NotSupportedException($"File transfer service {_settingsService.GlobalSettings.FileTransferType} is not supported.");
         }
     }
 
-    public Task<bool> PrepareFileTransferUploadAsync(List<string> filePaths, List<string> recipientsEmails)
+    public Task<bool> PrepareFileTransferUploadAsync(string filesManifestPath, List<string> recipientsEmails)
     {
         throw new NotImplementedException();
     }
 
-    private async Task<bool> WeTransfer(List<string> filePaths)
+    private async Task<bool> WeTransfer(string filesManifestPath)
     {
-        var browserRunning = await LaunchBrowserWithRemoteDebuggingAsync(filePaths);
+        var filePaths = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(filesManifestPath)) ?? new List<string>();
+
+        var browserRunning = await LaunchBrowserWithRemoteDebuggingAsync(filesManifestPath);
         if (!browserRunning)
         {
             return false;
@@ -95,9 +97,11 @@ public class FileTransferService : IFileTransferService
     }
 
 
-    private async Task<bool> Smash(List<string> filePaths)
+    private async Task<bool> Smash(string filesManifestPath)
     {
-        var browserRunning = await LaunchBrowserWithRemoteDebuggingAsync(filePaths);
+        var filePaths = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(filesManifestPath)) ?? new List<string>();
+
+        var browserRunning = await LaunchBrowserWithRemoteDebuggingAsync(filesManifestPath);
         if (!browserRunning)
         {
             return false;
@@ -109,7 +113,6 @@ public class FileTransferService : IFileTransferService
 
         var browser = await playwright.Chromium.ConnectOverCDPAsync($"http://{_localAddress}:{_debugPort}");
         var context = browser.Contexts.First();
-
         var page = context.Pages.FirstOrDefault() ?? await context.NewPageAsync();
 
         await page.GotoAsync("https://fromsmash.com/");
@@ -124,10 +127,10 @@ public class FileTransferService : IFileTransferService
         // Preferred path: set files directly on a real file input in the uploader area.
         var uploadInputCandidates = new[]
         {
-        "main input[type='file']",
-        "form input[type='file']",
-        "input[type='file']"
-    };
+            "main input[type='file']",
+            "form input[type='file']",
+            "input[type='file']"
+        };
 
         try
         {
@@ -218,7 +221,7 @@ public class FileTransferService : IFileTransferService
         }
     }
 
-    private async Task<bool> LaunchBrowserWithRemoteDebuggingAsync(List<string> filePaths)
+    private async Task<bool> LaunchBrowserWithRemoteDebuggingAsync(string filesManifestPath)
     {
         if (string.IsNullOrWhiteSpace(_browserPath))
         {
@@ -226,7 +229,7 @@ public class FileTransferService : IFileTransferService
             return false;
         }
 
-        var filesManifestPath = CreateTransferFilesManifest(filePaths);
+        //var filesManifestPath = CreateTransferFilesManifest(filePaths);
 
         if (await IsBrowserWithRemoteDebuggingRunningAsync(_debugPort))
         {

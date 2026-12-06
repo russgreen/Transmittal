@@ -1,9 +1,9 @@
-﻿using Nuke.Common;
-using Nuke.Common.Tools.DotNet;
+using Fallout.Common;
+using Fallout.Common.Tools.DotNet;
 using Serilog;
-using static Nuke.Common.Tools.DotNet.DotNetTasks;
+using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
-partial class Build
+partial class Build : FalloutBuild
 {
     Target Compile => _ => _
     .TriggeredBy(Clean)

@@ -16,6 +16,7 @@ using System.Drawing.Printing;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Transmittal.Commands;
@@ -292,6 +293,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         SelectedDrawingSheets.CollectionChanged += SelectedDrawingSheets_CollectionChanged;
 
         DrawingSheets = GetDrawingSheets();
+        CheckForDuplicateSheetNumbers();
         foreach (var drawingSheet in DrawingSheets)
         {
             drawingSheet.PropertyChanged += DrawingSheet_PropertyChanged;
@@ -565,7 +567,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         }
     }
 
-
     private void WireUpDistributionPage()
     {
         CanRecordTransmittal = _settingsService.GlobalSettings.RecordTransmittals;
@@ -623,6 +624,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         sheets.OfClass(typeof(ViewSheet));
         if (!sheets.Any())
         {
+            DisplayMessage = string.Empty;
             return drawingSheets;
         }
 
@@ -714,6 +716,12 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
             return;
         }
 
+        if (e.PropertyName == nameof(DrawingSheetModel.DrgType) ||
+            e.PropertyName == nameof(DrawingSheetModel.DrgNumber))
+        {
+            CheckForDuplicateSheetNumbers();
+        }
+
         if (!SelectedDrawingSheets.Contains(drawingSheet))
         {
             return;
@@ -785,8 +793,39 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 }
             }
         }
-    }    
-    
+    }
+
+    private void CheckForDuplicateSheetNumbers()
+    {
+        var duplicateSheetKeys = DrawingSheets
+            .Where(x => !string.IsNullOrWhiteSpace(x.DrgType) && !string.IsNullOrWhiteSpace(x.DrgNumber))
+            .GroupBy(x => $"{x.DrgType.Trim()}|{x.DrgNumber.Trim()}", StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var sheet in DrawingSheets)
+        {
+            sheet.IsDuplicateSheet = duplicateSheetKeys.Contains($"{sheet.DrgType?.Trim() ?? string.Empty}|{sheet.DrgNumber?.Trim() ?? string.Empty}");
+        }
+
+        if (duplicateSheetKeys.Count > 0)
+        {
+            var duplicateDescriptions = DrawingSheets
+                .Where(x => x.IsDuplicateSheet)
+                .Select(x => $"{x.DrgType} {x.DrgNumber}")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            DisplayMessage = $"Warning: duplicate drawing sheets detected for {string.Join(", ", duplicateDescriptions)}.";
+        }
+        else
+        {
+            DisplayMessage = string.Empty;
+        }
+    }
+
     public void StatusComplete(DocumentStatusModel model)
     {
         //get the sheets in the model
@@ -903,6 +942,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                         AddAdditionalRevisionsToSheet(sheet, model.Sequence.ToString());
 
                         sheetModel.DrgRev = sheet.get_Parameter(BuiltInParameter.SHEET_CURRENT_REVISION).AsString();
+                        sheetModel.RevDate = sheet.get_Parameter(BuiltInParameter.SHEET_CURRENT_REVISION_DATE).AsString();                        
                         sheetModel.RevNotes = sheet.get_Parameter(BuiltInParameter.SHEET_CURRENT_REVISION_DESCRIPTION).AsString();
                     }
                 }
@@ -916,7 +956,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     {
         _logger.LogDebug("UpdateSelectedSheet {sheetModel}", sheetModel);
 
-        Transaction trans = new(App.RevitDocument, "Update sheet parameter values");
+        var trans = new Transaction(App.RevitDocument, "Update sheet parameter values");
         var failOpt = trans.GetFailureHandlingOptions();
         failOpt.SetFailuresPreprocessor(new WarningSwallower());
         trans.SetFailureHandlingOptions(failOpt);
@@ -968,7 +1008,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
     private void AddAdditionalRevisionsToSheet(ViewSheet sheet, string revSeq)
     {
-        Transaction trans = new(App.RevitDocument, "Add Revision to Sheet");
+        var trans = new Transaction(App.RevitDocument, "Add Revision to Sheet");
         var failOpt = trans.GetFailureHandlingOptions();
         failOpt.SetFailuresPreprocessor(new WarningSwallower());
         trans.SetFailureHandlingOptions(failOpt);
@@ -1318,7 +1358,65 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 var views = new ViewSet();
                 views.Insert(sheet);
 
-                string fileName = _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
+                bool exportPdf = EnablePerSheetExportFormats ? drawingSheet.ExportPDF == true : ExportPDF;
+                bool exportDwg = EnablePerSheetExportFormats ? drawingSheet.ExportDWG == true : ExportDWG;
+                bool exportDwf = EnablePerSheetExportFormats ? drawingSheet.ExportDWF == true : ExportDWF;
+
+                string pdfFileName = exportPdf
+                    ? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
+                        _settingsService.GlobalSettings.ProjectNumber,
+                        _settingsService.GlobalSettings.ProjectIdentifier,
+                        _settingsService.GlobalSettings.ProjectName,
+                        drawingSheet.DrgOriginator,
+                        drawingSheet.DrgVolume,
+                        drawingSheet.DrgLevel,
+                        drawingSheet.DrgType,
+                        drawingSheet.DrgRole,
+                        sheet.SheetNumber,
+                        drawingSheet.DrgName,
+                        drawingSheet.DrgRev,
+                        drawingSheet.DrgStatus,
+                        drawingSheet.DrgStatusDescription,
+                        "pdf")
+                    : null;
+
+                string dwgFileName = exportDwg
+                    ? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
+                        _settingsService.GlobalSettings.ProjectNumber,
+                        _settingsService.GlobalSettings.ProjectIdentifier,
+                        _settingsService.GlobalSettings.ProjectName,
+                        drawingSheet.DrgOriginator,
+                        drawingSheet.DrgVolume,
+                        drawingSheet.DrgLevel,
+                        drawingSheet.DrgType,
+                        drawingSheet.DrgRole,
+                        sheet.SheetNumber,
+                        drawingSheet.DrgName,
+                        drawingSheet.DrgRev,
+                        drawingSheet.DrgStatus,
+                        drawingSheet.DrgStatusDescription,
+                        "dwg")
+                    : null;
+
+                string dwfFileName = exportDwf
+                    ? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
+                        _settingsService.GlobalSettings.ProjectNumber,
+                        _settingsService.GlobalSettings.ProjectIdentifier,
+                        _settingsService.GlobalSettings.ProjectName,
+                        drawingSheet.DrgOriginator,
+                        drawingSheet.DrgVolume,
+                        drawingSheet.DrgLevel,
+                        drawingSheet.DrgType,
+                        drawingSheet.DrgRole,
+                        sheet.SheetNumber,
+                        drawingSheet.DrgName,
+                        drawingSheet.DrgRev,
+                        drawingSheet.DrgStatus,
+                        drawingSheet.DrgStatusDescription,
+                        "dwf")
+                    : null;
+
+                var displayFileName = pdfFileName ?? dwgFileName ?? dwfFileName ?? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
                     _settingsService.GlobalSettings.ProjectNumber,
                     _settingsService.GlobalSettings.ProjectIdentifier,
                     _settingsService.GlobalSettings.ProjectName,
@@ -1333,14 +1431,10 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                     drawingSheet.DrgStatus,
                     drawingSheet.DrgStatusDescription);
 
-                DrawingSheetProgressLabel = $"Processing sheet : {fileName}";
+                DrawingSheetProgressLabel = $"Processing sheet : {displayFileName}";
                 SheetTaskProcessed = 0;
                 SheetTaskProgressLabel = string.Empty;
                 SendProgressMessage(totalSheets);
-
-                bool exportPdf = EnablePerSheetExportFormats ? drawingSheet.ExportPDF == true : ExportPDF;
-                bool exportDwg = EnablePerSheetExportFormats ? drawingSheet.ExportDWG == true : ExportDWG;
-                bool exportDwf = EnablePerSheetExportFormats ? drawingSheet.ExportDWF == true : ExportDWF;
 
                 exportPdf = UseExistingFileIfRequested(drawingSheet, Enums.ExportFormatType.PDF, exportPdf, "PDF", totalSheets);
                 exportDwg = UseExistingFileIfRequested(drawingSheet, Enums.ExportFormatType.DWG, exportDwg, "DWG", totalSheets);
@@ -1348,7 +1442,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
                 if (exportPdf)
                 {
-                    ExportSheetToPDF(drawingSheet, views, fileName, totalSheets);
+                    ExportSheetToPDF(drawingSheet, views, pdfFileName ?? displayFileName, totalSheets);
                 }
 
                 if (AbortFlag) 
@@ -1360,7 +1454,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
                 if (exportDwg)
                 {
-                    ExportSheetToDWG(drawingSheet, views, fileName, totalSheets);
+                    ExportSheetToDWG(drawingSheet, views, dwgFileName ?? displayFileName, totalSheets);
                 }
 
                 if (AbortFlag) 
@@ -1372,7 +1466,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
                 if (exportDwf)
                 {
-                    ExportSheetToDWF(drawingSheet, sheet, views, fileName, totalSheets);
+                    ExportSheetToDWF(drawingSheet, sheet, views, dwfFileName ?? displayFileName, totalSheets);
                 }
 
                 if (AbortFlag) 
@@ -1390,10 +1484,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 DrawingSheetsProcessed += 1;
                 SendProgressMessage(targetSheets.Count);
             }
-
-            CurrentStepProgressLabel = "Recording transmittal...";
-            SendProgressMessage(targetSheets.Count);
-
+            
             if (SendFileTransfer)
             {
                 SendFilesToTransfer();
@@ -1401,6 +1492,9 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
             if (RecordTransmittal)
             {
+                CurrentStepProgressLabel = "Recording transmittal...";
+                SendProgressMessage(targetSheets.Count);
+
                 RecordTransmittalInDatabase(targetSheets);
                 CurrentStepProgressLabel = "Displaying report...";
                 SendProgressMessage(targetSheets.Count);
@@ -1471,7 +1565,16 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
             _useExistingExportedFiles = true;
             foreach (var conflict in conflicts)
             {
-                _existingFilesToReuse[GetFileReuseKey(conflict.SheetNumber, conflict.ExportFormat)] = conflict.OutputPath;
+                _existingFilesToReuse[GetFileReuseKey(
+                    conflict.Project, 
+                    conflict.Originator, 
+                    conflict.Volume, 
+                    conflict.Level, 
+                    conflict.Type, 
+                    conflict.Role, 
+                    conflict.SheetNumber,
+                    conflict.Revision, 
+                          conflict.ExportFormat)] = conflict.OutputPath;
             }
 
             return true;
@@ -1509,7 +1612,17 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
     private bool TryAddExistingExportedFile(DrawingSheetModel drawingSheet, Enums.ExportFormatType format)
     {
-        if (!_existingFilesToReuse.TryGetValue(GetFileReuseKey(drawingSheet.DrgNumber, format), out var existingFilePath))
+        var reuseKey = GetFileReuseKey(
+            drawingSheet.DrgProj, 
+            drawingSheet.DrgOriginator, 
+            drawingSheet.DrgVolume, 
+            drawingSheet.DrgLevel, 
+            drawingSheet.DrgType, 
+            drawingSheet.DrgRole, 
+            drawingSheet.DrgNumber, 
+            drawingSheet.DrgRev,
+            format);
+        if (!_existingFilesToReuse.TryGetValue(reuseKey, out var existingFilePath))
         {
             return false;
         }
@@ -1637,9 +1750,9 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         });
     }
 
-    private static string GetFileReuseKey(string sheetNumber, Enums.ExportFormatType format)
+    private static string GetFileReuseKey(string project, string originator, string volume, string level, string type, string role, string sheetNumber, string revision, Enums.ExportFormatType format)
     {
-        return $"{sheetNumber}:{format}";
+        return $"{project?.Trim()}|{originator?.Trim()}|{volume?.Trim()}|{level?.Trim()}|{type?.Trim()}|{role?.Trim()}|{sheetNumber?.Trim()}|{revision?.Trim()}:{format}";
     }
 
     private void ExportSheetToPDF(DrawingSheetModel drawingSheet, ViewSet views, string fileName, int totalSheets)
@@ -1733,26 +1846,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         SendProgressMessage(totalSheets);
     }
 
-    private IReadOnlyList<string> GetFilesWithPrefixExceptPrimary(string folderPath, string fileNamePrefix, string primaryExtension = ".dwg")
-    {
-        if (string.IsNullOrWhiteSpace(folderPath) || string.IsNullOrWhiteSpace(fileNamePrefix))
-        {
-            return Array.Empty<string>();
-        }
-
-        if (!Directory.Exists(folderPath))
-        {
-            return Array.Empty<string>();
-        }
-
-        var primaryFileName = $"{fileNamePrefix}{primaryExtension}";
-
-        return Directory.EnumerateFiles(folderPath, $"{fileNamePrefix}*", SearchOption.TopDirectoryOnly)
-            .Where(path => !Path.GetFileName(path).Equals(primaryFileName, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
     private void ExportSheetToDWF(DrawingSheetModel drawingSheet, ViewSheet sheet, ViewSet views, string fileName, int totalSheets)
     {
         SheetTaskProgressLabel = "Exporting DWF...";
@@ -1784,6 +1877,26 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         SendProgressMessage(totalSheets);
     }
 
+    private IReadOnlyList<string> GetFilesWithPrefixExceptPrimary(string folderPath, string fileNamePrefix, string primaryExtension = ".dwg")
+    {
+        if (string.IsNullOrWhiteSpace(folderPath) || string.IsNullOrWhiteSpace(fileNamePrefix))
+        {
+            return Array.Empty<string>();
+        }
+
+        if (!Directory.Exists(folderPath))
+        {
+            return Array.Empty<string>();
+        }
+
+        var primaryFileName = $"{fileNamePrefix}{primaryExtension}";
+
+        return Directory.EnumerateFiles(folderPath, $"{fileNamePrefix}*", SearchOption.TopDirectoryOnly)
+            .Where(path => !Path.GetFileName(path).Equals(primaryFileName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     private void CopyFilesForCDE()
     {
         string folderPath = GetCDEFolderPath();
@@ -1807,7 +1920,8 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                                 document.DrgName,
                                 document.DrgRev,
                                 document.DrgStatus,
-                                document.DrgStatusDescription);
+                                document.DrgStatusDescription,
+                                fileInfo.Extension);
 
             document.FileName = $"{fileName}{fileInfo.Extension}";
 
@@ -1918,45 +2032,55 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
     private void SendFilesToTransfer()
     {
-        _logger.LogInformation("Adding {count} exported files to file transfer service upload", _exportedFiles.Count);
-
-        if (_exportedFiles.Count == 0)
+        try
         {
-            return;
-        }
+            _logger.LogInformation("Adding {count} exported files to file transfer service upload", _exportedFiles.Count);
 
-        var filesForTransfer = new List<string>();
+            if (_exportedFiles.Count == 0)
+            {
+                return;
+            }
 
-        filesForTransfer.AddRange(_exportedFiles
-            .Where(x => x.FilePath != null)
-            .Select(x => x.FilePath)
-            .ToList());
-           
+            var filesForTransfer = new List<string>();
 
-        if(_additionalExportFiles.Count > 0)
-        {
-            filesForTransfer.AddRange(_additionalExportFiles);
-        }
-        
-        var filesForTransferString = string.Join(";", filesForTransfer);
+            filesForTransfer.AddRange(_exportedFiles
+                .Where(x => x.FilePath != null)
+                .Select(x => x.FilePath)
+                .ToList());
 
+
+            if (_additionalExportFiles.Count > 0)
+            {
+                filesForTransfer.AddRange(_additionalExportFiles);
+            }
+
+            var transferManifestPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Transmittal", "transmittal-manifest.json");
+            var transferManifestContent = JsonSerializer.Serialize(filesForTransfer);
+            System.IO.File.WriteAllText(transferManifestPath, transferManifestContent);
 
 #if DEBUG
-        var currentPath = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-        var newPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(currentPath, @"..\..\..\"));
+            var currentPath = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+            var newPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(currentPath, @"..\..\..\"));
 
-        var pathToExe = System.IO.Path.Combine(newPath, @$"Transmittal.Desktop\bin\Debug", "Transmittal.Desktop.exe");
+            var pathToExe = System.IO.Path.Combine(newPath, @$"Transmittal.Desktop\bin\Debug", "Transmittal.Desktop.exe");
 #else
         var pathToExe = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Transmittal", "Transmittal.Desktop.exe");
 #endif
 
-        ProcessStartInfo processStartInfo = new ProcessStartInfo
-        {
-            FileName = pathToExe,
-            Arguments = $"\"--filetransfer={filesForTransferString}\""
-        };
+            ProcessStartInfo processStartInfo = new ProcessStartInfo
+            {
+                FileName = pathToExe,
+                Arguments = "\"--filetransfer\""
+            };
 
-        Process.Start(processStartInfo);
+            Process.Start(processStartInfo);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogError(ex, ex.Message);
+        }
+        
     }
 
     private void OpenExplorerToExportedFilesLocations()

@@ -1,9 +1,9 @@
-using Nuke.Common;
-using Nuke.Common.Git;
-using Nuke.Common.IO;
-using Nuke.Common.ProjectModel;
+using Fallout.Common;
+using Fallout.Common.Git;
+using Fallout.Common.IO;
+using Fallout.Common.ProjectModel;
 
-partial class Build : NukeBuild
+partial class Build : FalloutBuild
 {
     readonly AbsolutePath OutputDirectory = RootDirectory / "output";
     readonly AbsolutePath SourceDirectory = RootDirectory / "source";
@@ -18,10 +18,5 @@ partial class Build : NukeBuild
     Solution Solution;
 
     public static int Main () => Execute<Build>(x => x.Clean);
-
-    //[Parameter("Configuration to build - Default is 'Debug' (local) or 'Release' (server)")]
-    //readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
-
-
 
 }

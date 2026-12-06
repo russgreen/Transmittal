@@ -3,9 +3,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Context;
+using Serilog.Debugging;
 using Serilog.Events;
 using Serilog.Formatting.Json;
 using Serilog.Sinks.GoogleAnalytics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using Transmittal.Library.DataAccess;
@@ -32,7 +34,7 @@ internal static class Host
         var userName = Environment.UserName.Replace("\\", "_").Replace("/", "_");
         var machineName = Environment.MachineName.Replace("\\", "_").Replace("/", "_");
         var cultureInfo = Thread.CurrentThread.CurrentCulture;
-        var regionInfo = new RegionInfo(cultureInfo.LCID);
+        var regionInfo = new RegionInfo(cultureInfo.Name);
         var clientId = ClientIdProvider.GetOrCreateClientId();
 
         var loggerConfigTransmittal = new LoggerConfiguration()
@@ -62,10 +64,11 @@ internal static class Host
                  opts.ApiSecret = "##APISECRET##";
                  opts.ClientId = clientId;
 
-                 opts.FlushPeriod = TimeSpan.FromSeconds(1);
+                 opts.FlushPeriod = TimeSpan.FromSeconds(1.0);
                  opts.BatchSizeLimit = 1;
                  opts.MaxEventsPerRequest = 1;
                  opts.IncludePredicate = e => e.Properties.ContainsKey("UsageTracking");
+                 opts.IncludePredicate = e => e.Level == LogEventLevel.Fatal;
 
                  opts.GlobalParams["app_version"] = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString();
                  opts.GlobalParams["app_country"] = regionInfo.EnglishName;
@@ -97,6 +100,19 @@ internal static class Host
         }
 
         Log.Logger = loggerConfigTransmittal.CreateLogger();
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            var ex = args.ExceptionObject as Exception;
+            if (ex is not null)
+            {
+                Log.Logger.Fatal(ex, "Unhandled AppDomain exception. IsTerminating={IsTerminating}", args.IsTerminating);
+            }
+            else
+            {
+                Log.Logger.Fatal("Unhandled AppDomain exception. IsTerminating={IsTerminating}; Object={ExceptionObject}", args.IsTerminating, args.ExceptionObject);
+            }
+        };
 
         _host = Microsoft.Extensions.Hosting.Host
             .CreateDefaultBuilder()
