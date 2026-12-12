@@ -300,7 +300,7 @@
                                   IsChecked="{Binding PdfExportOptions.HideScopeBoxes}" />
                                     <CheckBox Content="Replace halftone with thin lines" 
                                   IsChecked="{Binding PdfExportOptions.ReplaceHalftoneWithThinLines}" />
-                                    <CheckBox Content="Region edges mask coicident lines" 
+                                    <CheckBox Content="Region edges mask coincident lines" 
                                   IsChecked="{Binding PdfExportOptions.MaskCoincidentLines}" />
                                     <CheckBox Content="Use raster processing" 
                                   IsChecked="{Binding PdfExportOptions.AlwaysUseRaster}" />

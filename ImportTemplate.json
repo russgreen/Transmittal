@@ -1,11 +1,9 @@
 {
-  "SharedParametersFile": "C:\\Program Files\\Transmittal\\Resources\\TransmittalParameters.txt",
   "ProjectParametersGroup": "Project Parameters",
   "SheetParametersGroup": "Sheet Information",
   "DateFormatString": "dd.MM.yy",
   "RecordTransmittals": false,
   "DatabaseFile": "[NONE]",
-  "DatabaseTemplateFile": "C:\\Program Files\\Transmittal\\Data\\TemplateDatabase.tdb",
   "DrawingIssueStore": "%UserProfile%\\Documents\\Transmittal\\DrawingIssues",
   "DrawingIssueStore2": "%UserProfile%\\Documents\\Transmittal\\DrawingIssues\\For CDE",
   "IssueSheetStore": "%UserProfile%\\Documents\\Transmittal\\IssueSheets",
@@ -116,5 +114,6 @@
   "SheetLevelParamGuid": "e51af162-9025-48a0-bd2c-bc833fab0db0",
   "DocumentTypeParamGuid": "eb57d296-7d9c-459f-ace1-0bdaf95c3b29",
   "SheetStatusParamGuid": "3304f169-ceb9-40b9-a69d-d8f3eb0a3fb9",
-  "SheetStatusDescriptionParamGuid": "4effad6a-f05d-43dd-afb1-c2b6c5cb5b9a"
+  "SheetStatusDescriptionParamGuid": "4effad6a-f05d-43dd-afb1-c2b6c5cb5b9a",
+  "SheetPackageParamGuid": "24308d83-9bd6-42cb-a801-d253b37dde03"
 }

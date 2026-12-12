@@ -104,7 +104,7 @@ public class App : ExternalApplication
                 $"{nameof(Transmittal)}.{nameof(Transmittal.Commands)}.{nameof(Transmittal.Commands.CommandTransmittal)}"));
         buttonTransmittal.ToolTip = "Execute the Transmittal command";
         buttonTransmittal.LargeImage = PngImageSource("Transmittal.Resources.Transmittal_Button.png");
-        buttonTransmittal.SetContextualHelp(new ContextualHelp(ContextualHelpType.Url, "https://russgreen.github.io/Transmittal/transmittal/"));
+        buttonTransmittal.SetContextualHelp(new ContextualHelp(ContextualHelpType.Url, "https://russgreen.github.io/Transmittal/revit-addin/"));
 
         var buttonDataDirectory = new PushButtonData(
                 nameof(Transmittal.Commands.CommandDirectory),
