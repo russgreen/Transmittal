@@ -236,47 +236,56 @@ internal partial class SettingsViewModel : BaseViewModel, IParameterGuidRequeste
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _projectIdentifierParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _originatorParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _roleParamGuid;
 
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _sheetVolumeParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _sheetLevelParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _documentTypeParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _sheetStatusParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _sheetStatusDescriptionParamGuid;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required]
+    [NotifyPropertyChangedFor(nameof(HasAnyErrors))]
     private string _sheetPackageParamGuid;
 
     public SettingsViewModel(ISettingsServiceRvt settingsServiceRvt,
@@ -583,21 +592,24 @@ internal partial class SettingsViewModel : BaseViewModel, IParameterGuidRequeste
         MasterDocumentsListLevel = settings.MasterDocumentsListLevel;
 
         //ADVANCED SETTINGS
-        UseCustomSharedParameters = settings.UseCustomSharedParameters;
+        // a file that leaves out a guid keeps the one the project already has
         // project parameters
-        ProjectIdentifierParamGuid = settings.ProjectIdentifierParamGuid;
-        OriginatorParamGuid = settings.OriginatorParamGuid;
-        RoleParamGuid = settings.RoleParamGuid;
+        ProjectIdentifierParamGuid = ImportedOrCurrent(settings.ProjectIdentifierParamGuid, ProjectIdentifierParamGuid);
+        OriginatorParamGuid = ImportedOrCurrent(settings.OriginatorParamGuid, OriginatorParamGuid);
+        RoleParamGuid = ImportedOrCurrent(settings.RoleParamGuid, RoleParamGuid);
         // sheet parameters
-        SheetVolumeParamGuid = settings.SheetVolumeParamGuid;
-        SheetLevelParamGuid = settings.SheetLevelParamGuid;
-        DocumentTypeParamGuid = settings.DocumentTypeParamGuid;
-        SheetStatusParamGuid = settings.SheetStatusParamGuid;
-        SheetStatusDescriptionParamGuid = settings.SheetStatusDescriptionParamGuid;
-        SheetPackageParamGuid = settings.SheetPackageParamGuid;
+        SheetVolumeParamGuid = ImportedOrCurrent(settings.SheetVolumeParamGuid, SheetVolumeParamGuid);
+        SheetLevelParamGuid = ImportedOrCurrent(settings.SheetLevelParamGuid, SheetLevelParamGuid);
+        DocumentTypeParamGuid = ImportedOrCurrent(settings.DocumentTypeParamGuid, DocumentTypeParamGuid);
+        SheetStatusParamGuid = ImportedOrCurrent(settings.SheetStatusParamGuid, SheetStatusParamGuid);
+        SheetStatusDescriptionParamGuid = ImportedOrCurrent(settings.SheetStatusDescriptionParamGuid, SheetStatusDescriptionParamGuid);
+        SheetPackageParamGuid = ImportedOrCurrent(settings.SheetPackageParamGuid, SheetPackageParamGuid);
 
         //TODO check if all the parameters exist in the project or load them from the shared parameters file.
     }
+
+    private static string ImportedOrCurrent(string imported, string current) =>
+    string.IsNullOrWhiteSpace(imported) ? current : imported;
 
     [RelayCommand]
     private void SaveSettings()

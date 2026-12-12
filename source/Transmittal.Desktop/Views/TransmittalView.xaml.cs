@@ -36,7 +36,7 @@ public partial class TransmittalView : Window
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://russgreen.github.io/Transmittal/standalonetransmittal/",
+            FileName = "https://russgreen.github.io/Transmittal/standalone/",
             UseShellExecute = true
         });    
     }
