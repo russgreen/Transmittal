@@ -1,0 +1,196 @@
+// Russ Green design system, applied over Just the Docs.
+// Rules: flat solid surfaces, 1px borders, no gradients, shadows only on floating layers,
+// 2-6px corners, mono capitals for group labels, motion only on state changes.
+
+:root {
+  --blue-50: #eaf1fe;
+  --blue-200: #9fc0fb;
+  --blue-300: #6fa1f8;
+  --blue-400: #3b7cf0;
+  --blue-500: #2461db;
+  --blue-600: #1b4cb3;
+  --gray-950: #0b0d10;
+  --gray-900: #14171c;
+  --gray-500: #5b6472;
+  --gray-400: #818a97;
+  --gray-300: #aeb4bd;
+  --gray-200: #d3d7dc;
+  --gray-100: #e9ebee;
+  --gray-50: #f5f6f7;
+  --amber-400: #d99a2b;
+  --font-mono: "Fragment Mono", "IBM Plex Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --fast: 110ms;
+}
+
+:focus-visible { outline: 2px solid var(--blue-400); outline-offset: 1px; }
+
+// Mono capitals
+@mixin label-caps {
+  font-family: var(--font-mono);
+  font-size: 11px !important;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+}
+
+// Wordmark
+.site-title { flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.2; }
+.site-title:hover { background-image: none; }
+.wordmark { font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--gray-900); }
+.wordmark-sub { @include label-caps; letter-spacing: .04em; }
+
+// Sidebar
+@media (min-width: 50rem) {
+  .site-nav { padding-top: 1rem; }
+  .site-header, .site-footer { padding-left: 0; }
+  .site-title { padding-left: 1rem; padding-right: 1rem; }
+  .site-footer { padding-left: 1rem; padding-right: 1rem; }
+}
+
+.site-nav .nav-list .nav-list-item { font-size: 13px !important; }
+
+.site-nav .nav-list .nav-list-item .nav-list-link {
+  background-image: none;
+  border-radius: 2px;
+  color: var(--gray-900);
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+@media (min-width: 50rem) {
+  .site-nav { padding-left: .5rem; padding-right: .5rem; }
+  .site-nav .nav-list .nav-list-item .nav-list-link { padding-left: .5rem; }
+}
+
+.site-nav .nav-list .nav-list-item .nav-list-link:hover { background-color: var(--gray-50); }
+
+.site-nav .nav-list .nav-list-item .nav-list-link.active {
+  background-image: none;
+  background-color: var(--blue-50);
+  color: var(--blue-500);
+}
+
+.site-nav .nav-list .nav-list-item .nav-list-expander { color: var(--gray-500); }
+.site-nav .nav-list .nav-list-item .nav-list-expander:hover { background-image: none; background-color: var(--gray-100); }
+
+// Group labels, tied to each group's first page so that reordering other pages keeps them.
+@each $page, $label in ("/getting-started/": "Start", "/revit-addin/": "Use", "/settings/reports/": "Reference") {
+  .site-nav > .nav-list > .nav-list-item:has(> .nav-list-link[href$="#{$page}"])::before {
+    @include label-caps;
+    content: $label;
+    display: block;
+    padding: 1.25rem .5rem .5rem;
+  }
+}
+
+// Type
+.main-content { line-height: 1.6; }
+.main-content h1, .main-content h2, .main-content h3 { font-weight: 600; letter-spacing: -.01em; }
+.main-content h1 { font-size: 32px !important; line-height: 1.15; }
+.main-content h2 { font-size: 20px !important; line-height: 1.35; margin-top: 2em; }
+.main-content h3 { font-size: 16px !important; line-height: 1.35; }
+.main-content h4 { @include label-caps; }
+
+.breadcrumb-nav-list-item { font-family: var(--font-mono); font-size: 11px !important; color: var(--gray-500); }
+
+.main-content a:not([class]) { text-decoration-color: var(--blue-200); }
+.main-content a:not([class]):hover { color: var(--blue-600); }
+
+// Buttons
+.btn, .btn:focus, .btn:hover, .btn:active {
+  border-radius: 4px;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+  border: 1px solid var(--gray-300);
+  background-color: transparent;
+  color: var(--gray-900);
+  transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.btn:hover { background-color: var(--gray-50); color: var(--gray-900); }
+.btn:active { transform: scale(.97); box-shadow: none; }
+.btn:focus-visible { box-shadow: none; }
+
+.btn-primary { border-color: var(--blue-500); background-color: var(--blue-500); color: #fff; }
+.btn-primary:hover, .btn-primary:active { border-color: var(--blue-600); background-color: var(--blue-600); background-image: none; color: #fff; box-shadow: none; }
+
+// Callouts: a flat card with a status-coloured border and icon; the word carries the meaning.
+@mixin callout($colour, $icon) {
+  background-color: var(--gray-50);
+  color: var(--gray-900);
+  border: 1px solid $colour;
+  border-radius: 6px;
+  box-shadow: none;
+
+  > .callout-title, &::before {
+    @include label-caps;
+    color: var(--gray-900);
+  }
+
+  &::before {
+    background-image: url($icon);
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 14px 14px;
+    padding-left: 20px;
+    margin-bottom: .25rem;
+  }
+}
+
+// Icons: Lucide "info" and "triangle-alert" (ISC licence).
+$icon-info: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232461db' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E";
+$icon-warning: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d99a2b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E";
+
+.main-content .note { @include callout(var(--gray-200), $icon-info); }
+.main-content .warning { @include callout(var(--amber-400), $icon-warning); }
+
+// Tables
+.main-content .table-wrapper { border: 1px solid var(--gray-200); border-radius: 6px; box-shadow: none; }
+.main-content table th { @include label-caps; background-color: var(--gray-50); }
+.main-content table th, .main-content table td { border-left: 0; }
+
+// Code
+.main-content code { font-family: var(--font-mono); border-radius: 2px; }
+
+.main-content pre.highlight, .main-content figure.highlight, .main-content div.highlighter-rouge, .main-content div.highlighter-rouge div.highlight {
+  background-color: var(--gray-950);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.main-content div.highlighter-rouge { border: 0; }
+.main-content pre.highlight, .main-content .highlight code { color: var(--gray-100); background-color: transparent; font-size: 13px; }
+.main-content .highlight span { color: inherit; background-color: transparent; }
+.main-content .highlight .c, .main-content .highlight .c1, .main-content .highlight .cm { color: var(--gray-400); }
+.main-content .highlight .s, .main-content .highlight .s1, .main-content .highlight .s2 { color: var(--blue-200); }
+.main-content .highlight .k, .main-content .highlight .kc, .main-content .highlight .mi, .main-content .highlight .mf { color: var(--blue-300); }
+
+// Header, search and screenshots
+.main-header { box-shadow: none; }
+.search-input { color: var(--gray-900); }
+.search-results { border: 1px solid var(--gray-200); border-radius: 0 0 6px 6px; box-shadow: 0 2px 10px rgba(11, 13, 16, .08); }
+.main-content img { border-radius: 6px; }
+
+// Previous and next page
+.page-pager {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--gray-200);
+  font-size: 13px;
+
+  .next { margin-left: auto; }
+  .prev { color: var(--gray-500); }
+}

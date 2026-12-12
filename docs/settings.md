@@ -1,117 +1,123 @@
 ---
-layout: page
-title: "Settings"
-description: "Configure Transmittal settings for file naming, ISO19650 compliance, database management, and custom parameters in Revit projects"
+title: Settings
+description: "File naming, output folders, ISO 19650 checks, database, reports and shared parameters."
 permalink: /settings/
+nav_order: 9
 ---
-Settings for Transmittal are stored in the Autodesk® Revit® model in extensible storage. If multiple models are used on a project then settings need to be configured correctly in each model file.  If Transmittal is being used without Revit then some settings can be edited from the Transmittal.Desktop settings window.  If Revit is being used then settings can only be configured via the Revit addin.
 
-The settings window is organized into three tabs: **Project Settings**, **Database / Reports**, and **Shared Parameters**.
+# Settings
+{: .no_toc }
+
+Settings are stored in each Revit model. If a project has several models, configure each one. When a model uses a project database, saving also copies the settings to the database so the desktop app can use them.
+
+**Save Settings** stays disabled while a required value is missing or invalid.
+
+1. TOC
+{:toc}
 
 ## Project Settings
 
+{% include screenshot.html name="SettingsProject" alt="The Project Settings tab" %}
+
 ### Filename filter/rule
-The rule used to construct the filename of exported sheet files.  The [available tags](/Transmittal/settings/tags) get replaced with parameter values. The filename rule should not include file extensions.
+
+The rule used to name exported sheet files, built from [tags]({{ '/settings/tags/' | relative_url }}). Leave out the file extension.
 
 ### Output location
-Folder to save exported files. Can include dates and the format of the exported file using some of the [available tags](/Transmittal/settings/tags). 
+
+The folder for exported files. It can include date, format, package and sheet collection [tags]({{ '/settings/tags/' | relative_url }}). A preview of the resulting path appears under the box.
 
 ### Date format string
-Format of the date when creating new revisions.
+
+The format of the date written to sheets. The default is `dd.MM.yy`.
 
 ### Enforce ISO19650 parameter values
-Sheet parameters with missing values shown on the sheets list with red warning flags.  
-![image](https://user-images.githubusercontent.com/1886088/173241746-1d1680d3-8e0b-4662-9726-86dbd51569e9.png)
 
-Selecting this option will prevent sheets with missing values from being issued.
+Requires every sheet being exported to have a volume, level, type, revision and status. Missing values are flagged, and the wizard will not continue until they are filled.
 
-### CDE filename filter/rule (Revit addin only)
-When this options is selected copies of the exported sheet files are made using a separate filename rule that can conform to project CDE requirements and making it easier to follow internal and external filename standards. If the output location rule includes the <Format> tag then the format is replaced with "CDE".  If the <Format> tag is not used then an CDE sub-folder is created in the output path. e.g.
+{% include screenshot.html name="ISO19650Warnings" alt="Sheets with missing values flagged" fallback="https://user-images.githubusercontent.com/1886088/173241746-1d1680d3-8e0b-4662-9726-86dbd51569e9.png" %}
+
+### CDE copies
+
+Tick **Create copies for CDE** to make a second set of files named to your common data environment's rules, using the **CDE Filename filter/rule**.
+
+By default the copies go to a `CDE` folder under the output location, with an `ImportData.xlsx` file listing them. If the output location contains `<Format>`, `CDE` takes its place:
+
+| Output location | CDE copies go to |
+|:---|:---|
+| `P:\Output\<Format>\<DateYY><DateMM><DateDD>` | `P:\Output\CDE\220702` |
+| `P:\Output\<Format>\<Package>\<DateYY><DateMM><DateDD>` | `P:\Output\CDE\220702` |
+| `P:\Output` | `P:\Output\CDE` |
+| `P:\Output\<DateYY><DateMM><DateDD>` | `P:\Output\220702\CDE` |
+
+To send them somewhere else, tick **Create copies to CDE output location below** and set the **CDE Output location**. No `ImportData.xlsx` is written in this case.
+
+### File transfer
+
+**Use file transfer service** and **File transfer service** control the [draft upload]({{ '/file-transfer/' | relative_url }}) feature.
+
+### Issue formats and document statuses
+
+**Issue formats** are the ways you send documents. The defaults are `P` Paper, `C` Cloud and `E` Email.
+
+**Document statuses** are the codes you can set on sheets, such as `S2` For information. Edit both lists to match your project. Codes must be unique, and each list needs at least one entry.
+
+## Database / Reports
+
+{% include screenshot.html name="SettingsDatabase" alt="The Database / Reports tab" %}
+
+| Setting | Purpose |
+|:---|:---|
+| **Use Project Database** | Records transmittals and enables reports |
+| **Load settings from database** | Replaces the settings on screen with those saved in the database |
+| **Project database** | The `.tdb` file. Use one per project, shared by all its models. See [Project database]({{ '/settings/databaseupdate/' | relative_url }}) |
+| **Report templates** | Folder holding [custom report templates]({{ '/settings/reports/' | relative_url }}). Leave empty to use the built-in reports |
+| **Issue sheet store** | Where transmittal sheets, summaries and master document lists are saved |
+| **Directory store** | Where directory reports are saved |
+
+### Report filename settings
+
+For each of the four reports, set the **Volume / Functional**, **Level / Spatial**, **Type Code** and **Number** used to build its file name. [Reports]({{ '/settings/reports/' | relative_url }}#file-names-and-numbers) explains how the number is applied.
+
+## Shared Parameters
+
+{% include screenshot.html name="SettingsParameters" alt="The Shared Parameters tab" %}
+
+### Add the standard parameters
+
+**Add Standard Transmittal Parameters to Project** adds the parameters below. Adding them to your Revit template saves repeating this on each project.
+
+| Category | Parameters |
+|:---|:---|
+| Project Information | Project Identifier, Originator, Role |
+| Sheets | Volume, Level, Document Type, Status Code, Status Description, Package |
+
+The definitions come from `Resources\TransmittalParameters.txt` in the add-in folder, for example `C:\ProgramData\Autodesk\Revit\Addins\2025\Transmittal`. For Revit 2027 and later the add-in folder is under `C:\Program Files\Autodesk\Revit\Addins`.
+
+### Use your own parameters
+
+If you already have equivalent shared parameters, tick **Use your own custom shared parameters** and enter their GUIDs, or pick each one with its **...** button. This also disables the add button.
+
+## Desktop app settings
+
+The desktop app's settings cover the project details (number, name, client, originator and role), filename rule, output location, date format, ISO 19650 check, issue formats, document statuses and the three report folders.
+
+If the database was set up from Revit, these are read-only in the desktop app. Change them in Revit.
+
+## Import settings from a file
+
+**Import Settings** on the ribbon loads a `.json` file into the settings window. Check each tab, then select **Save Settings**. The database path is not imported, so choose it afterwards.
+
+To make your own file, start from `C:\Program Files\Transmittal\Resources\ImportTemplate.json`. The supplied file does not include `SheetPackageParamGuid`. If you use the standard parameters, add:
+
+```json
+"SheetPackageParamGuid": "24308d83-9bd6-42cb-a801-d253b37dde03"
 ```
-Rule:   P:\ProjectFolder\Output\<Format>\<DateYY><DateMM><DateDD>
-Folder: P:\ProjectFolder\Output\CDE\220702
 
-Rule:   P:\ProjectFolder\Output
-Folder: P:\ProjectFolder\Output\CDE
+## Files Transmittal creates
 
-Rule:   P:\ProjectFolder\Output\<Format>\<Package>\<DateYY><DateMM><DateDD>
-Folder: P:\ProjectFolder\Output\CDE\220702
-
-Rule:   P:\ProjectFolder\Output\<Format>\<SheetCollection>\<DateYY><DateMM><DateDD>
-Folder: P:\ProjectFolder\Output\CDE\220702
-
-Rule:   P:\ProjectFolder\Output\<DateYY><DateMM><DateDD>
-Folder: P:\ProjectFolder\Output\220702\CDE
-```
-
-### CDE Output location (Revit addin only)
-When this option is select the CDE copies are saved to the specified location. 
-
-### Use file transfer service (Revit addin only)
-Enable this option to automatically transfer exported files using a file transfer service after the transmittal is created.
-
-### File transfer service (Revit addin only)
-Select the file transfer service to use for automatically uploading exported files. Available options depend on your configuration and installed services.
-
-### Issue Formats and Document Statuses
-Editable lists of transmittal issue format codes and document status codes used in the transmittal process. These lists can be customized to match your project requirements:
-- **Issue Formats**: Define the codes and descriptions for different transmittal types (e.g., "S1" for "Preliminary", "S2" for "Suitable for Coordination")
-- **Document Statuses**: Define the codes and descriptions for document status codes used on drawings
-
-## Database / Reports 
-
-### Use Project Database (Revit addin only)
-Enables transmittals to be recorded so transmittal issue sheets can be generated. When enabled, a "Load settings from database" button becomes available to load previously saved settings from the project database.
-<!--
-### Template database
-The template database defaults to the C:\Program Files\Transmittal\Data folder.-->
-
-### Project database (Revit addin only) 
-Location of the project database file. Each project should have its own database but where multiple Revit files are used on a project they should all be set to use the same database.  
-
-The database engine used by Transmittal is [SQLite](https://www.sqlite.org/index.html) which allows concurrent reads of the database but not concurrent writes.  
-
-if required the database can be opened and edited in [DB Browser for SQLite](https://sqlitebrowser.org/).
-
-### Report templates
-The default report templates are embedded in the application but it is possible to customise the report templates and share them on a network location. [For more information on reports](/Transmittal/settings/reports/).
-
-### Issue sheet store
-The path to the folder where transmittal reports should be saved when exported from the report viewer.
-
-### Directory store
-The path to the folder where the project directory report should be saved when exported from the report viewer.
-
-### Report Document Codes and Numbers (Revit addin only)
-Configure the document type codes and starting document numbers for automatically generated reports. These settings control the naming convention for report documents:
-
-- **Project Directory**: Document type code and starting number for project directory reports
-- **Transmittal Sheet**: Document type code and starting number for individual transmittal sheets
-- **Transmittal Summary**: Document type code and starting number for transmittal summary reports
-- **Master Document List**: Document type code and starting number for master document list reports
-
-The starting numbers will be incremented automatically as new reports are generated, ensuring unique document numbers for each report.
-
-## Shared Parameters (Revit addin only)
-### Add standard transmittal parameters to your project
-Adds the default shared parameters required by Transmittal into your project. These can be added into a Revit template to avoid the need to do these on all new projects. The shared parameters are supplied in C:\Program Files\Transmittal\Resources\TransmittalParameters.txt so that can be manually edited as required.
-
-This button is disabled when "Use your own custom shared parameters" is enabled.
-
-### Use your own custom shared parameters
-Where shared parameters are already in use the GUID's of the parameters can be entered in each box. Transmittal will then use the existing parameters instead of the defaults. These settings can be configured and saved into a Revit template.
-
-The following shared parameter GUIDs can be configured:
-
-**Project Information Category Parameters:**
-- **Project Identifier**: Unique identifier for the project
-- **Originator**: Organization or company originating the documents
-- **Role**: Role code for the document originator
-
-**Sheet Category Parameters:**
-- **Sheet Volume / Functional**: Volume or functional breakdown parameter
-- **Sheet Level / Spatial**: Level or spatial breakdown parameter
-- **Document Type**: Type of document (e.g., drawing, specification)
-- **Sheet Status Code**: Current status code of the sheet
-- **Sheet Status Description**: Description of the current status
-- **Sheet Package**: Package or collection that the sheet belongs to
+| What | Where |
+|:---|:---|
+| Exported files, issue sheets and directory reports, by default | `Documents\Transmittal` |
+| Recent databases and file transfer data | `%LocalAppData%\Transmittal` |
+| Log files, kept for seven days | `C:\ProgramData\Transmittal` |

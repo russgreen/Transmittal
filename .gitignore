@@ -365,3 +365,9 @@ MeasurementId.txt
 # local debug launch setting
 /Transmittal.Desktop/Properties/launchSettings.json
 /source/Transmittal.Browser/debug-transfer-files-manifest.json
+
+# Local docs preview
+docs/_site/
+docs/.jekyll-cache/
+docs/Gemfile.lock
+docs/vendor/
