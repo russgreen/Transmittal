@@ -1,0 +1,20 @@
+{%- comment -%}
+  Usage: {% include screenshot.html name="DirectoryPeople" alt="..." fallback="https://..." %}
+  Shows assets/images/<name>.png when that file exists. Otherwise shows the fallback image if one is given.
+  With neither, a placeholder appears in local preview only.
+  Images show at their own size and only shrink to fit the page, so don't set a width.
+{%- endcomment -%}
+{%- assign image_path = "/assets/images/" | append: include.name | append: ".png" -%}
+{%- assign image_found = false -%}
+{%- for file in site.static_files -%}
+  {%- if file.path == image_path -%}{%- assign image_found = true -%}{%- endif -%}
+{%- endfor -%}
+{%- if image_found %}
+<img src="{{ image_path | relative_url }}" alt="{{ include.alt }}">
+{%- elsif include.fallback %}
+<img src="{{ include.fallback }}" alt="{{ include.alt }}">
+{%- elsif jekyll.environment != "production" %}
+<div style="border: 2px dashed #999; padding: 1.5rem; margin-bottom: 1rem; text-align: center;">
+  Screenshot needed: <code>assets/images/{{ include.name }}.png</code><br>{{ include.alt }}
+</div>
+{%- endif %}

@@ -15,18 +15,18 @@ Transmittal is a comprehensive document management solution for Autodesk® Revit
 
 ## Table of Contents
 
-- [Features](#-features)
-- [Requirements](#-requirements)
-- [Solution Architecture](#️-solution-architecture)
-- [Development Setup](#️-development-setup)
-- [Building the Solution](#-building-the-solution)
-- [Installation](#-installation)
-- [Documentation](#-documentation)
-- [Testing](#-testing)
-- [Version Management](#-version-management)
-- [Licensing](#️-licensing)
-- [Acknowledgments](#-acknowledgments)
-- [Support](#-support)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Solution Architecture](#solution-architecture)
+- [Development Setup](#development-setup)
+- [Building the Solution](#building-the-solution)
+- [Installation](#installation)
+- [Documentation](#documentation)
+- [Testing](#testing)
+- [Version Management](#version-management)
+- [Licensing](#licensing)
+- [Acknowledgments](#acknowledgments)
+- [Support](#support)
 
 ## Features
 
@@ -54,6 +54,8 @@ Transmittal is a comprehensive document management solution for Autodesk® Revit
 - **Remote Debugging**: Built-in support for debugging with Chrome DevTools
 
 ## Requirements
+
+The installer requires the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0), whichever Revit version you use.
 
 ### For Revit 2021-2024
 - **Operating System**: Windows 10/11 (64-bit)
@@ -89,9 +91,10 @@ Transmittal/
 │   ├── Transmittal.Desktop/              # Standalone WPF Application (.NET 10)
 │   ├── Transmittal.Browser/              # Browser Application for File Uploads (.NET 10)
 │   ├── Transmittal.Library/              # Shared Core Library (Multi-target)
-│   ├── Transmittal.Reports/              # Report Generation (.NET 10)
-│   └── Transmittal.Library.Tests/        # Unit Tests (.NET 10)
-├── build/                                # NUKE Build System
+│   ├── Transmittal.Reports/              # RDLC Report Generation
+│   ├── Transmittal.Reports.OpenXML/      # Excel Report Generation
+│   └── Transmittal.*.Tests/              # Tests (Library, Reports.OpenXML, Revit)
+├── build/                                # Fallout build system
 ├── docs/                                 # Documentation (GitHub Pages)
 ├── installer/                            # WiX installer project
 └── Directory.Build.props                 # Shared MSBuild Properties
@@ -122,7 +125,7 @@ Transmittal/
 - **MVVM**: CommunityToolkit.MVVM
 - **Browser Engine**: Microsoft.Web.WebView2 (Chromium-based)
 - **IoC**: Microsoft.Extensions.Hosting
-- **Target Framework**: .NET 8 (Windows)
+- **Target Framework**: .NET 10 (Windows)
 
 #### Transmittal.Library (Core)
 - **Database**: Microsoft.Data.Sqlite with Dapper ORM
@@ -171,11 +174,11 @@ The solution uses [FALLOUT](https://fallout.build/) for automated builds:
 Comprehensive documentation is available at: https://russgreen.github.io/Transmittal/
 
 ### Key Topics
-- [Getting Started](https://russgreen.github.io/Transmittal/)
+- [Getting Started](https://russgreen.github.io/Transmittal/getting-started/)
 - [Settings Configuration](https://russgreen.github.io/Transmittal/settings/)
 - [File Naming Tags](https://russgreen.github.io/Transmittal/settings/tags/)
-- [Standalone Transmittal](https://russgreen.github.io/Transmittal/standalonetransmittal/)
-- [Report Generation](https://russgreen.github.io/Transmittal/reports/)
+- [Standalone Transmittal](https://russgreen.github.io/Transmittal/standalone/)
+- [Report Generation](https://russgreen.github.io/Transmittal/settings/reports/)
 - [Database Management](https://russgreen.github.io/Transmittal/settings/databaseupdate/)
 
 ## Testing
@@ -186,6 +189,8 @@ Comprehensive documentation is available at: https://russgreen.github.io/Transmi
   - File naming and parsing
   - Model validation
   - Extension methods
+- **Transmittal.Reports.OpenXML.Tests**: Tests for the Excel report engine
+- **Transmittal.Revit.Tests**: Tests that run against the Revit API
 
 ## Version Management
 
@@ -230,5 +235,5 @@ Commercial components:
 
 ---
 
-**Copyright © 2024 Russell Green**  
+**Copyright © 2026 Russell Green**  
 Licensed under GPL v3.0 - see [LICENSE](LICENSE) for details.

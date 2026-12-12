@@ -1,0 +1,6 @@
+# For local preview only. GitHub Pages uses its own versions of these gems.
+source "https://rubygems.org"
+
+# 233 needs a newer OpenSSL than a stock RubyInstaller on Windows can build
+gem "github-pages", "232", group: :jekyll_plugins
+gem "webrick"

@@ -1,0 +1,30 @@
+<!-- Previous and next follow the sidebar order; pages outside the sidebar get neither. -->
+<script>
+  (function () {
+    var trim = function (path) { return path.replace(/\/+$/, ''); };
+    var links = Array.prototype.slice.call(document.querySelectorAll('#site-nav .nav-list-link'));
+    var current = links.map(function (a) { return trim(a.pathname); }).indexOf(trim(location.pathname));
+    var footer = document.querySelector('.main-content-wrap footer');
+    if (current < 0 || !footer) return;
+
+    var pager = document.createElement('nav');
+    pager.className = 'page-pager';
+    pager.setAttribute('aria-label', 'Previous and next page');
+
+    [['prev', current - 1], ['next', current + 1]].forEach(function (step) {
+      var target = links[step[1]];
+      if (!target) return;
+      var a = document.createElement('a');
+      a.className = step[0];
+      a.href = target.getAttribute('href');
+      a.textContent = step[0] === 'prev' ? '← ' + target.textContent.trim() : target.textContent.trim() + ' →';
+      pager.appendChild(a);
+    });
+
+    document.addEventListener('DOMContentLoaded', function () { footer.insertBefore(pager, footer.firstChild); });
+  })();
+</script>
+
+{%- if site.footer_content -%}
+<p class="text-small text-grey-dk-100 mb-0">{{ site.footer_content }}</p>
+{%- endif -%}
