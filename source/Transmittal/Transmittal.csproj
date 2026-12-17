@@ -94,6 +94,7 @@
 	  <None Remove="Resources\pdfFile.png" />
 	  <None Remove="Resources\SearchRevisionsWatermark.png" />
 	  <None Remove="Resources\Settings_Button_Small.png" />
+	  <None Remove="Resources\xlsxFile.png" />
 	</ItemGroup>
 	
 	<ItemGroup>
@@ -103,6 +104,8 @@
 		<PackageReference Include="System.Text.Json" Version="10.*" Condition="'$(TargetFramework)'=='net48'" />		
 		
 		<PackageReference Include="Ookii.Dialogs.Wpf" Version="5.0.1" />
+
+		<PackageReference Include="ClosedXML" Version="0.105.1" />
 		
 		<PackageReference Include="Syncfusion.XlsIO.Wpf" Version="29.*" />		
 		<PackageReference Include="Syncfusion.SfGrid.WPF" Version="29.*" />
@@ -151,6 +154,7 @@
 		<Resource Include="Resources\Report.png" />		
 		<Resource Include="Resources\SearchRevisionsWatermark.png" />
 		<Resource Include="Resources\Transmittal.ico" />
+		<Resource Include="Resources\xlsxFile.png" />
 		<EmbeddedResource Include="Resources\About_Button.png" />
 		<EmbeddedResource Include="Resources\About_Button_Small.png" />
 		<EmbeddedResource Include="Resources\Archive_Button_Small.png" />

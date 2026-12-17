@@ -198,8 +198,37 @@ public partial class TransmittalView : Window
             }
         };
 
-
         sfDataGridSheets.Columns.Add(dwfColumn);
+
+        var xlsxColumn = new GridImageColumn
+        {
+            MappingName = "ExportXLSX",
+            HeaderText = string.Empty,
+            Width = 24,
+            AllowEditing = false,
+            AllowFiltering = false,
+            ValueBinding = new Binding(nameof(DrawingSheetModel.ExportXLSX))
+            {
+                Converter = new BoolToObjectConverter
+                {
+                    TrueValue = "/Transmittal;component/Resources/xlsxFile.png",
+                    FalseValue = string.Empty,
+                    CanConvertToTargetType = false
+                }
+            }
+        };
+
+        xlsxColumn.IsHidden = !_viewModel.EnablePerSheetExportFormats;
+        _viewModel.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(ViewModels.TransmittalViewModel.EnablePerSheetExportFormats))
+            {
+                xlsxColumn.IsHidden = !_viewModel.EnablePerSheetExportFormats;
+            }
+        };
+
+        sfDataGridSheets.Columns.Add(xlsxColumn);
+
 
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgNumber", HeaderText = "Number", Width = 100, AllowEditing = false, CellStyle = (Style)duplicateStyle });
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgRev", HeaderText = "Revision", Width = 50, AllowEditing = false });

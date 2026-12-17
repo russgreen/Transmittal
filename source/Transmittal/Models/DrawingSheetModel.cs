@@ -26,4 +26,7 @@ public partial class DrawingSheetModel : TransmittalItemModel
 
     [ObservableProperty]
     private bool? _exportDWF = null;
+
+    [ObservableProperty]
+    private bool? _exportXLSX = null;
 }

@@ -42,6 +42,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     private readonly IExportPDFService _exportPDFService;
     private readonly IExportDWGService _exportDWGService;
     private readonly IExportDWFService _exportDWFService;
+    private readonly IExportXLSXService _exportXLSXService;
     private readonly IExportFileCheckService _exportFileCheckService;
     private readonly IContactDirectoryService _contactDirectoryService;
     private readonly ITransmittalService _transmittalService;
@@ -97,6 +98,9 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     private bool _exportDWG = false;
     [ObservableProperty]
     private bool _exportDWF = false;
+    [ObservableProperty]
+    private bool _exportXLSX = false;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExportFormatSelected))]
     private int _exportFormatCount = 1;
@@ -225,6 +229,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         _exportPDFService = null;
         _exportDWGService = null;
         _exportDWFService = null;
+        _exportXLSXService = null;
         _contactDirectoryService = null;
         _transmittalService = null;
         _logger = null;
@@ -235,6 +240,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         IExportPDFService exportPDFService,
         IExportDWGService exportDWGService,
         IExportDWFService exportDWFService,
+        IExportXLSXService exportXLSXService,
         IExportFileCheckService exportFileCheckService,
         IContactDirectoryService contactDirectoryService,
         ITransmittalService transmittalService,
@@ -246,6 +252,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         _exportPDFService = exportPDFService;
         _exportDWGService = exportDWGService;
         _exportDWFService = exportDWFService;
+        _exportXLSXService = exportXLSXService;
         _exportFileCheckService = exportFileCheckService;
         _contactDirectoryService = contactDirectoryService;
         _transmittalService = transmittalService;
@@ -1092,6 +1099,11 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     private void ToggleDWF() =>
         ToggleSheetExport(x => x.ExportDWF, (x, v) => x.ExportDWF = v, v => ExportDWF = v);
 
+    [RelayCommand]
+    private void ToggleXLSX() =>
+        ToggleSheetExport(x => x.ExportXLSX, (x, v) => x.ExportXLSX = v, v => ExportXLSX = v);
+
+
     partial void OnEnablePerSheetExportFormatsChanged(bool value)
     {
         ValidateSheets();
@@ -1361,6 +1373,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 bool exportPdf = EnablePerSheetExportFormats ? drawingSheet.ExportPDF == true : ExportPDF;
                 bool exportDwg = EnablePerSheetExportFormats ? drawingSheet.ExportDWG == true : ExportDWG;
                 bool exportDwf = EnablePerSheetExportFormats ? drawingSheet.ExportDWF == true : ExportDWF;
+                bool exportXLSX = EnablePerSheetExportFormats ? drawingSheet.ExportXLSX == true : ExportXLSX;
 
                 string pdfFileName = exportPdf
                     ? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
@@ -1467,6 +1480,18 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 if (exportDwf)
                 {
                     ExportSheetToDWF(drawingSheet, sheet, views, dwfFileName ?? displayFileName, totalSheets);
+                }
+
+                if (AbortFlag) 
+                { 
+                    CloseProgress(); 
+                    OnClosingRequest(); 
+                    return; 
+                }
+
+                if (exportXLSX)
+                {
+                    ExportSheetToXLSX(drawingSheet, sheet, views, displayFileName, totalSheets);
                 }
 
                 if (AbortFlag) 
@@ -1692,6 +1717,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 return;
             }
 
+            //TODO find a way to check for the existance of the XLSX file as well. Currently the check is only for PDF, DWG and DWF files.
             var results = await _exportFileCheckService.CheckExportFilesAsync(
                 targetSheets,
                 EnablePerSheetExportFormats,
@@ -1873,6 +1899,39 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
         //TODO actually check if the export worked OK
         SheetTaskProgressLabel = "Exporting DWF...DONE";
+        SheetTaskProcessed += 1;
+        SendProgressMessage(totalSheets);
+    }
+
+    private void ExportSheetToXLSX(DrawingSheetModel drawingSheet, ViewSheet sheet, ViewSet views, string fileName, int totalSheets)
+    {
+        SheetTaskProgressLabel = "Exporting schedule(s)...";
+        SendProgressMessage(totalSheets);
+
+#if REVIT2025_OR_GREATER
+        var folderPath = _settingsService.GlobalSettings.DrawingIssueStore.ParseFolderName(Enums.ExportFormatType.XLSX.ToString(), drawingSheet.DrgPackage, drawingSheet.DrgSheetCollection);
+#else
+        var folderPath = _settingsService.GlobalSettings.DrawingIssueStore.ParseFolderName(Enums.ExportFormatType.XLSX.ToString(), drawingSheet.DrgPackage);
+#endif
+
+        //loop through all schedules on the sheet except revision schedules and export them to Excel 
+        var schedules = sheet.GetSchedulesOnSheet().Where(x => !x.IsTitleblockRevisionSchedule).ToList();
+        if (schedules.Any())
+        {
+            foreach (var schedule in schedules)
+            {
+                var scheduleName = schedule.Name.Replace("<", "").Replace(">", "").Replace(":", "").Replace("/", "").Replace("\\", "").Replace("*", "").Replace("?", "").Replace("\"", "").Replace("|", "");
+                var excelFilePath = Path.Combine(folderPath, $"{fileName}_{scheduleName}.xlsx");
+                var filePath = _exportXLSXService.ExportScheduleToExcel(schedule, excelFilePath, App.RevitDocument);
+
+                DocumentModel xlsx = new DocumentModel(drawingSheet);
+                xlsx.FilePath = filePath;
+                _exportedFiles.Add(xlsx);
+            }
+        }
+
+        //TODO actually check if the export worked OK
+        SheetTaskProgressLabel = "Exporting schedule(s)...DONE";
         SheetTaskProcessed += 1;
         SendProgressMessage(totalSheets);
     }

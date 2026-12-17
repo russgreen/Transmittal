@@ -131,6 +131,7 @@ internal static class Host
                 services.AddTransient<IContactDirectoryService, ContactDirectoryService>();
                 services.AddTransient<ITransmittalService, TransmittalService>();
                 services.AddTransient<IFileTransferService, FileTransferService>();
+                services.AddTransient<IExportXLSXService, ExportXLSXService>();
 
                 services.AddTransient<TransmittalViewModel>();
                 services.AddTransient<SettingsViewModel>();

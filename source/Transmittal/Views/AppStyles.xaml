@@ -34,6 +34,7 @@
     <BitmapImage x:Key="FilePDFImage" UriSource="../Resources/pdfFile.png" />
     <BitmapImage x:Key="FileDWGImage" UriSource="../Resources/dwgFile.png" />
     <BitmapImage x:Key="FileDWFImage" UriSource="../Resources/dwfFile.png" />
+    <BitmapImage x:Key="FileXLSXImage" UriSource="../Resources/xlsxFile.png" />
     
     <ImageBrush x:Key="watermark" AlignmentX="Left" Stretch="None" >
         <ImageBrush.ImageSource>
