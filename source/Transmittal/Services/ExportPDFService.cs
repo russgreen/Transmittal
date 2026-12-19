@@ -128,7 +128,7 @@ internal class ExportPDFService : IExportPDFService
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Error deleting file pdf");
-                        //TODO append a date time to the file name
+                        //append a date time to the file name
                         exportFileName = $"{exportFileName} ({DateTime.Now.ToLongTimeString().Replace(":", "")})";
                         fullPath = Path.Combine(folderPath, exportFileName);
                     }
