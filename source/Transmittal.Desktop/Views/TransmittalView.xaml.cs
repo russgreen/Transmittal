@@ -64,7 +64,6 @@ public partial class TransmittalView : Window
             //    this.Close();
             //}
         }
-        //TODO stop the main window closing if the no button is clicked
     }
 
     private void Button_AddPackage_Click(object sender, RoutedEventArgs e)
