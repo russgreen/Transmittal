@@ -679,12 +679,11 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
             {
                 //TODO find a way of getting the paper size from the sheet in a more performant way
                 //that does require sheet graphics to be regenerated
-                //drawingSheet.DrgPaper = sheet.GetPaperSize();
+                drawingSheet.DrgPaper = sheet.GetPaperSize();
 
                 drawingSheet.IssueDate = sheet.get_Parameter(BuiltInParameter.SHEET_ISSUE_DATE).AsString();
                 drawingSheet.DrgDrawn = sheet.get_Parameter(BuiltInParameter.SHEET_DRAWN_BY).AsString();
                 drawingSheet.DrgChecked = sheet.get_Parameter(BuiltInParameter.SHEET_CHECKED_BY).AsString();
-                //drawingSheet.RevDate = sheet.get_Parameter(BuiltInParameter.SHEET_CURRENT_REVISION_DATE).AsString();
 
                 var currentRevision  = App.RevitDocument.GetElement(sheet.GetCurrentRevision()) as Revision;
                 drawingSheet.RevDate = currentRevision?.RevisionDate;
@@ -756,7 +755,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
             if (_settingsService.GlobalSettings.UseISO19650 == true)
             {
-                //TODO validate the selected sheets meet ISO19650 rules and all parameters have values
                 foreach (var item in sheetsWithExportFormatsSet)
                 {
                     if ((string.IsNullOrEmpty(item.DrgVolume)) ||
@@ -779,7 +777,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
         if (_settingsService.GlobalSettings.UseISO19650 == true)
         {
-            //TODO validate the selected sheets meet ISO19650 rules and all parameters have values
             foreach (var item in SelectedDrawingSheets.Cast<TransmittalItemModel>())
             {
                 if ((string.IsNullOrEmpty(item.DrgVolume)) ||
@@ -1801,7 +1798,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         pdf.FilePath = filePath;
         _exportedFiles.Add(pdf);
 
-        //TODO actually check if the export worked OK
         SheetTaskProgressLabel = "Exporting PDF...DONE";
         SheetTaskProcessed += 1;
         SendProgressMessage(totalSheets);
@@ -1840,7 +1836,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
             }
         }
 
-        //TODO actually check if the export worked OK
         SheetTaskProgressLabel = "Exporting DWG...DONE";
         SheetTaskProcessed += 1;
         SendProgressMessage(totalSheets);
@@ -1871,7 +1866,6 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         dwf.FilePath = filePath;
         _exportedFiles.Add(dwf);
 
-        //TODO actually check if the export worked OK
         SheetTaskProgressLabel = "Exporting DWF...DONE";
         SheetTaskProcessed += 1;
         SendProgressMessage(totalSheets);
@@ -2123,18 +2117,30 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
                                 trans.Commit();
                             }
-                            catch (Exception)
+                            catch (Exception exception)
                             {
-                                trans.RollBack();
+                                if (trans.GetStatus() == TransactionStatus.Started)
+                                {
+                                    trans.RollBack();
+                                }
+
+                                _logger.LogError(
+                                    exception,
+                                    "Could not mark revision {RevisionId} as issued for sheet {SheetId}",
+                                    revision.Id,
+                                    sheet.Id);
                             }
                         }
                     }
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
-            // TODO improve error handling
+            _logger.LogError(
+                exception,
+                "Could not read revisions for sheet {SheetId}",
+                sheet.Id);
         }
     }
 
@@ -2142,9 +2148,9 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     {
         string issueDate = DateTime.Now.ToString(_settingsService.GlobalSettings.DateFormatString);
 
-        try
+        using (Transaction trans = new Transaction(App.RevitDocument, "Set Issue Date"))
         {
-            using (Transaction trans = new Transaction(App.RevitDocument, "Set Issue Date"))
+            try
             {
                 var failOpt = trans.GetFailureHandlingOptions();
                 failOpt.SetFailuresPreprocessor(new WarningSwallower());
@@ -2153,10 +2159,18 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 sheet.get_Parameter(BuiltInParameter.SHEET_ISSUE_DATE).Set(issueDate);
                 trans.Commit();
             }
-        }
-        catch
-        {
-            // TODO improve error handling
+            catch (Exception exception)
+            {
+                if (trans.GetStatus() == TransactionStatus.Started)
+                {
+                    trans.RollBack();
+                }
+
+                _logger.LogError(
+                    exception,
+                    "Could not set the issue date for sheet {SheetId}",
+                    sheet.Id);
+            }
         }
     }
 

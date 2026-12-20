@@ -208,12 +208,6 @@ public class TransmittalService : ITransmittalService
             _settingsService.GlobalSettings.DatabaseFile,
             sql, new { TransID = transmittalID }).ToList();
 
-        //TODO check if this is need at this point
-        //foreach (TransmittalDistributionModel item in transmittalDist)
-        //{
-        //    item.Person = _contactDirectoryService.GetPerson(item.PersonID);
-        //}
-
         return transmittalDist;
     }
 
