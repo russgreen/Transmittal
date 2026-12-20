@@ -5,11 +5,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Nice3point.Revit.Toolkit;
 using Nice3point.Revit.Toolkit.External;
-using Ookii.Dialogs.Wpf;
 using Serilog.Context;
 using System.IO;
-using System.Text.Json;
-using Transmittal.Library.Models;
 using Transmittal.Messages;
 using Transmittal.Models;
 
@@ -45,10 +42,16 @@ internal class CommandImportSettings : ExternalCommand
             {
                 jsonFilePath = dialog.FileName;
 
-                string jsonString = File.ReadAllText(jsonFilePath);
-                var settings = JsonSerializer.Deserialize<ImportSettingsModel>(jsonString);
-
-                //TODO perform some checks here to make sure we have a valid JSON.
+                if (!ImportSettingsJsonValidator.TryReadAndDeserializeSettings(jsonFilePath, out var settings, out var errorMessage))
+                {
+                    var errorDialog = new TaskDialog("Transmittal")
+                    {
+                        MainContent = errorMessage,
+                        CommonButtons = TaskDialogCommonButtons.Close
+                    };
+                    errorDialog.Show();
+                    return;
+                }
 
                 var newView = new Views.SettingsView();
 
@@ -58,4 +61,5 @@ internal class CommandImportSettings : ExternalCommand
             }
         }
     }
+
 }
