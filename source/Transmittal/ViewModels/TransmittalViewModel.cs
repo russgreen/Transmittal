@@ -677,9 +677,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
             if (sheet.IsPlaceholder == false)
             {
-                //TODO find a way of getting the paper size from the sheet in a more performant way
-                //that does require sheet graphics to be regenerated
-                //drawingSheet.DrgPaper = sheet.GetPaperSize();
+                drawingSheet.DrgPaper = sheet.GetPaperSize();
 
                 drawingSheet.IssueDate = sheet.get_Parameter(BuiltInParameter.SHEET_ISSUE_DATE).AsString();
                 drawingSheet.DrgDrawn = sheet.get_Parameter(BuiltInParameter.SHEET_DRAWN_BY).AsString();

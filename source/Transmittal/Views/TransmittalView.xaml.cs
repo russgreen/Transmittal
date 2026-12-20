@@ -212,6 +212,7 @@ public partial class TransmittalView : Window
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgPackage", HeaderText = "Package", Width = 120 });
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgSheetCollection", HeaderText = "Sheet Collection", Width = 120, IsHidden = true });
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgScale", HeaderText = "Scale", Width = 75, AllowEditing = false });
+        sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgPaper", HeaderText = "Size", Width = 75, AllowEditing = false });
         sfDataGridSheets.Columns.Add(new GridDateTimeColumn { HeaderText = "Date", MappingName = "IssueDate", Width = 100 });
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgDrawn", HeaderText = "Dr", Width = 75 });
         sfDataGridSheets.Columns.Add(new GridTextColumn { MappingName = "DrgChecked", HeaderText = "Ch", Width = 75 });
