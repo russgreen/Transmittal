@@ -2,6 +2,12 @@
 using Transmittal.Models;
 
 namespace Transmittal.Extensions;
+
+#if !NET6_0_OR_GREATER
+using ArgumentNullExceptionImpl = ArgumentNullExceptionCompat;
+#else
+using ArgumentNullExceptionImpl = System.ArgumentNullException;
+#endif
 internal static class SheetExtensions
 {
     public static FamilyInstance GetTitleBlockFamilyInstance(this ViewSheet sheet)
@@ -15,7 +21,7 @@ internal static class SheetExtensions
 
     public static string GetPaperSize(this ViewSheet sheet)
     {
-        ArgumentNullException.ThrowIfNull(sheet);
+        ArgumentNullExceptionImpl.ThrowIfNull(sheet);
         return sheet.GetPaperSizeModel().Name;
     }
 
@@ -84,7 +90,7 @@ internal static class SheetExtensions
 
     public static PaperSizeModel GetPaperSizeModel(this ViewSheet sheet)
     {
-        ArgumentNullException.ThrowIfNull(sheet);
+        ArgumentNullExceptionImpl.ThrowIfNull(sheet);
 
         if (TryGetPaperDimensions(sheet, out var width, out var height))
         {
