@@ -272,7 +272,7 @@ internal class SettingsServiceRvt : ISettingsServiceRvt
         //build the schema
         SchemaBuilder schemaBuilder = new SchemaBuilder(new Guid(_schemaGuidV4));
         schemaBuilder.SetReadAccessLevel(AccessLevel.Public); // allow anyone to read the object
-        schemaBuilder.SetWriteAccessLevel(AccessLevel.Public); // TODO why does it not work when we restrict writing to this vendor only
+        schemaBuilder.SetWriteAccessLevel(AccessLevel.Public); // NOTE  does  not work when we restrict writing to this vendor only
         schemaBuilder.SetVendorId(_vendorID); // required because of restricted write-access
         schemaBuilder.SetSchemaName(_schemaNameV4);
 

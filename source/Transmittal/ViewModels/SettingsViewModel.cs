@@ -604,8 +604,6 @@ internal partial class SettingsViewModel : BaseViewModel, IParameterGuidRequeste
         SheetStatusParamGuid = ImportedOrCurrent(settings.SheetStatusParamGuid, SheetStatusParamGuid);
         SheetStatusDescriptionParamGuid = ImportedOrCurrent(settings.SheetStatusDescriptionParamGuid, SheetStatusDescriptionParamGuid);
         SheetPackageParamGuid = ImportedOrCurrent(settings.SheetPackageParamGuid, SheetPackageParamGuid);
-
-        //TODO check if all the parameters exist in the project or load them from the shared parameters file.
     }
 
     private static string ImportedOrCurrent(string imported, string current) =>
