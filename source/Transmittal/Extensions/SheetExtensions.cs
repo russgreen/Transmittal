@@ -15,119 +15,133 @@ internal static class SheetExtensions
 
     public static string GetPaperSize(this ViewSheet sheet)
     {
-        return sheet.GetTitleBlockFamilyInstance().GetPaperSizeModel().Name;
+        ArgumentNullException.ThrowIfNull(sheet);
+        return sheet.GetPaperSizeModel().Name;
     }
 
     public static ExportPaperFormat GetExportPaperFormat(this ViewSheet sheet)
     {
-        ExportPaperFormat result;
+        var paper = sheet.GetPaperSizeModel();
 
-        var paper = sheet.GetTitleBlockFamilyInstance().GetPaperSizeModel();
-
-        if (paper is null)
-        {
-            result = ExportPaperFormat.Default;
-        }
-
-        switch (paper.Name ?? "")
+        switch (paper.Name)
         {
             case "A0":
                 {
-                    result = ExportPaperFormat.ISO_A0;
-                    break;
+                    return ExportPaperFormat.ISO_A0;
                 }
 
             case "A1":
                 {
-                    result = ExportPaperFormat.ISO_A1;
-                    break;
+                    return ExportPaperFormat.ISO_A1;
                 }
 
             case "A2":
                 {
-                    result = ExportPaperFormat.ISO_A2;
-                    break;
+                    return ExportPaperFormat.ISO_A2;
                 }
 
             case "A3":
                 {
-                    result = ExportPaperFormat.ISO_A3;
-                    break;
+                    return ExportPaperFormat.ISO_A3;
                 }
 
             case "A4":
                 {
-                    result = ExportPaperFormat.ISO_A4;
-                    break;
+                    return ExportPaperFormat.ISO_A4;
                 }
 
             case "B0":
                 {
-                    result = ExportPaperFormat.Default; // ISO_B0 does not exist in API
-                    break;
+                    return ExportPaperFormat.Default; // ISO_B0 does not exist in API
                 }
 
             case "B1":
                 {
-                    result = ExportPaperFormat.ISO_B1;
-                    break;
+                    return ExportPaperFormat.ISO_B1;
                 }
 
             case "B2":
                 {
-                    result = ExportPaperFormat.ISO_B2;
-                    break;
+                    return ExportPaperFormat.ISO_B2;
                 }
 
             case "B3":
                 {
-                    result = ExportPaperFormat.ISO_B3;
-                    break;
+                    return ExportPaperFormat.ISO_B3;
                 }
 
             case "B4":
                 {
-                    result = ExportPaperFormat.ISO_B4;
-                    break;
+                    return ExportPaperFormat.ISO_B4;
                 }
 
             default:
                 {
-                    result = ExportPaperFormat.Default;
-                    break;
+                    return ExportPaperFormat.Default;
                 }
         }
-
-        return result;
     }
 
-    public static PaperSizeModel GetPaperSizeModel(this FamilyInstance titleBlock)
+    public static PaperSizeModel GetPaperSizeModel(this ViewSheet sheet)
     {
-        var width = default(double);
-        var height = default(double);
+        ArgumentNullException.ThrowIfNull(sheet);
 
-        if (titleBlock != null)
+        if (TryGetPaperDimensions(sheet, out var width, out var height))
         {
-            var p = titleBlock.get_Parameter(BuiltInParameter.SHEET_WIDTH);
-            width = Math.Round(p.AsDouble().FootToMm(), 0);
-
-            p = titleBlock.get_Parameter(BuiltInParameter.SHEET_HEIGHT);
-            height = Math.Round(p.AsDouble().FootToMm(), 0);
+            return GetPaperSizeModel(width, height);
         }
 
-        var paper = (from p in SupportedPaperSizes()
-                     where
-                     p.Width == width & p.Height == height
-                     select p)
-                     .FirstOrDefault();
+        return sheet.GetTitleBlockFamilyInstance().GetPaperSizeModel();
+    }
 
-        if (paper != null)
+    public static PaperSizeModel GetPaperSizeModel(this FamilyInstance? titleBlock)
+    {
+        if (!TryGetPaperDimensions(titleBlock, out var width, out var height))
+        {
+            width = default;
+            height = default;
+        }
+
+        return GetPaperSizeModel(width, height);
+    }
+
+    private static PaperSizeModel GetPaperSizeModel(double width, double height)
+    {
+        var paper = (from supportedPaperSize in SupportedPaperSizes()
+                     where
+                        (supportedPaperSize.Width == width & supportedPaperSize.Height == height) ||
+                        (supportedPaperSize.Width == height & supportedPaperSize.Height == width)
+                     select supportedPaperSize).FirstOrDefault();
+
+        if (paper is not null)
         {
             return paper;
         }
 
-        //we didn't find a match, so we'll create a new one
         return new PaperSizeModel { Name = $"{width} x {height}", Width = width, Height = height };
+    }
+
+    private static bool TryGetPaperDimensions(Element? element, out double width, out double height)
+    {
+        width = default;
+        height = default;
+
+        if (element is null)
+        {
+            return false;
+        }
+
+        var widthParameter = element.get_Parameter(BuiltInParameter.SHEET_WIDTH);
+        var heightParameter = element.get_Parameter(BuiltInParameter.SHEET_HEIGHT);
+
+        if (widthParameter is null || heightParameter is null)
+        {
+            return false;
+        }
+
+        width = Math.Round(widthParameter.AsDouble().FootToMm(), 0);
+        height = Math.Round(heightParameter.AsDouble().FootToMm(), 0);
+        return true;
     }
 
     private static List<Models.PaperSizeModel> SupportedPaperSizes()
