@@ -132,7 +132,6 @@ Transmittal/
 - **Database**: Microsoft.Data.Sqlite with Dapper ORM
 - **HTTP Client**: System.Net.Http
 - **JSON**: System.Text.Json
-- **Utilities**: Humanizer.Core
 - **IoC**: Microsoft.Extensions.Hosting
 
 ## Development Setup
@@ -213,7 +212,6 @@ This project is licensed under the **GNU General Public License v3.0**.
 The solution includes the following open-source libraries:
 - **CommunityToolkit.MVVM** (MIT License)
 - **Dapper** (Apache 2.0 License)
-- **Humanizer** (MIT License)
 - **Microsoft.Extensions.Hosting** (MIT License)
 - **Serilog** (Apache 2.0 License)
 - **SQLite** (Public Domain)

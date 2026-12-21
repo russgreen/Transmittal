@@ -152,14 +152,6 @@ internal partial class AboutViewModel : BaseViewModel
 
         OpenSourceSoftwareModels.Add(new OpenSourceSoftwareModel()
         {
-            SoftwareName = "Humanizer",
-            SoftwareUri = "https://github.com/Humanizr/Humanizer",
-            LicenseName = "MIT License",
-            LicenseUri = "https://github.com/Humanizr/Humanizer/blob/main/LICENSE"
-        });
-
-        OpenSourceSoftwareModels.Add(new OpenSourceSoftwareModel()
-        {
             SoftwareName = "Microsoft.Extensions.Hosting",
             SoftwareUri = "https://github.com/dotnet/runtime",
             LicenseName = "MIT License",
