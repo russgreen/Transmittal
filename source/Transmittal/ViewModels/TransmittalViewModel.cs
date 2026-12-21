@@ -693,7 +693,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
             if (sheet.IsPlaceholder == false)
             {
-                drawingSheet.DrgPaper = sheet.GetPaperSize();
+                //drawingSheet.DrgPaper = sheet.GetPaperSize(); //omitted for now, as graphics must be generated to get this information
 
                 drawingSheet.IssueDate = sheet.get_Parameter(BuiltInParameter.SHEET_ISSUE_DATE).AsString();
                 drawingSheet.DrgDrawn = sheet.get_Parameter(BuiltInParameter.SHEET_DRAWN_BY).AsString();
