@@ -10,5 +10,6 @@ internal interface IExportFileCheckService
         bool exportPDF,
         bool exportDWG,
         bool exportDWF,
+        bool exportXLSX,
         CancellationToken cancellationToken = default);
 }

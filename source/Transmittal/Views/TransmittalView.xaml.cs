@@ -4,6 +4,7 @@ using Syncfusion.Data;
 using Syncfusion.UI.Xaml.Grid;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,6 +12,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Transmittal.Converters;
+using Transmittal.Enums;
 using Transmittal.Library.Extensions;
 using Transmittal.Library.Services;
 using Transmittal.Models;
@@ -504,7 +506,9 @@ public partial class TransmittalView : Window
         var lines = conflicts
             .Take(20)
             .Select(x => string.Join(" - ", new[] { x.Project, x.Originator, x.Volume, x.Level, x.Type, x.Role, x.SheetNumber, x.Revision }
-            .Where(s => !string.IsNullOrWhiteSpace(s))) + $" ({x.ExportFormat})")
+            .Where(s => !string.IsNullOrWhiteSpace(s))) 
+                // a sheet can have several schedules, so name the XLSX files to tell them apart
+                + $" ({(x.ExportFormat == ExportFormatType.XLSX ? Path.GetFileName(x.OutputPath) : x.ExportFormat.ToString())})")
             .OrderBy(x => x);
 
         var content = string.Join(Environment.NewLine, lines);

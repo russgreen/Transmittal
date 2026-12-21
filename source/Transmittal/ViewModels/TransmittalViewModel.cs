@@ -213,6 +213,8 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
     private List<DocumentModel> _exportedFiles = new();
     private List<string> _additionalExportFiles = new();
+    // CDE file names come from sheet data alone, so several schedule files from one sheet would overwrite each other
+    private readonly HashSet<string> _filesExcludedFromCDE = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _existingFilesToReuse = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource _fileCheckCancellationTokenSource;
     private bool _useExistingExportedFiles;
@@ -647,6 +649,8 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         }
 #endif
 
+        var scheduleNames = GetScheduleNamesBySheet();
+
         foreach (var sheet in sheets.Cast<ViewSheet>())
         {
             // Create a new drawing sheet model to add to the list
@@ -665,6 +669,11 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
             drawingSheet.DrgStatus = Util.GetParameterValueString(sheet, _settingsService.GlobalSettings.SheetStatusParamGuid);
             drawingSheet.DrgStatusDescription = Util.GetParameterValueString(sheet, _settingsService.GlobalSettings.SheetStatusDescriptionParamGuid);
             drawingSheet.DrgPackage = Util.GetParameterValueString(sheet, _settingsService.GlobalSettings.SheetPackageParamGuid);
+
+            if (scheduleNames.TryGetValue(sheet.Id, out var sheetScheduleNames))
+            {
+                drawingSheet.ScheduleNames = sheetScheduleNames;
+            }
 
 #if REVIT2025_OR_GREATER
             drawingSheet.DrgSheetCollection = GetSheetCollectionName(sheetDictionary, sheet.SheetCollectionId);
@@ -710,6 +719,25 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         return drawingSheets;
     }
 
+    private Dictionary<ElementId, List<string>> GetScheduleNamesBySheet()
+    {
+        // one pass over the whole model - GetSchedulesOnSheet() would repeat it for every sheet
+        return new FilteredElementCollector(App.RevitDocument)
+            .OfClass(typeof(ScheduleSheetInstance))
+            .Cast<ScheduleSheetInstance>()
+            .GroupBy(x => x.OwnerViewId)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .Select(x => x.ScheduleId)
+                    .Distinct() // a split schedule has several instances on a sheet
+                    .Select(id => App.RevitDocument.GetElement(id))
+                    .OfType<ViewSchedule>()
+                    .Where(x => !x.IsTitleblockRevisionSchedule)
+                    .Select(x => x.Name)
+                    .ToList());
+    }
+
     private void SelectedDrawingSheets_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
         ValidateSheets();
@@ -752,7 +780,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
         if (EnablePerSheetExportFormats)
         {
-            var sheetsWithExportFormatsSet = DrawingSheets.Where(x => x.ExportPDF == true || x.ExportDWG == true || x.ExportDWF == true);
+            var sheetsWithExportFormatsSet = DrawingSheets.Where(x => x.ExportPDF == true || x.ExportDWG == true || x.ExportDWF == true || x.ExportXLSX == true);
 
             SheetsToExport = sheetsWithExportFormatsSet.Count();
 
@@ -1143,13 +1171,18 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         QueueExistingFileCheck();
     }
 
+    partial void OnExportXLSXChanged(bool value)
+    {
+        QueueExistingFileCheck();
+    }
+
     #endregion
 
     #region Export Formats
     [RelayCommand]
     private void GetFormatCount()
     {
-        bool[] formats = { ExportPDF, ExportDWG, ExportDWF };
+        bool[] formats = { ExportPDF, ExportDWG, ExportDWF, ExportXLSX };
 
         ExportFormatCount = formats.Sum(x => x ? 1 : 0);
     }
@@ -1334,6 +1367,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
         _exportedFiles.Clear();
         _additionalExportFiles.Clear();
+        _filesExcludedFromCDE.Clear();
 
         IsBackEnabled = false;
         IsFinishEnabled = false;
@@ -1429,6 +1463,25 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                         "dwf")
                     : null;
 
+                // parsed with its own extension so that an <Ext> tag matches the existing file check
+                string xlsxFileName = exportXLSX
+                    ? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
+                        _settingsService.GlobalSettings.ProjectNumber,
+                        _settingsService.GlobalSettings.ProjectIdentifier,
+                        _settingsService.GlobalSettings.ProjectName,
+                        drawingSheet.DrgOriginator,
+                        drawingSheet.DrgVolume,
+                        drawingSheet.DrgLevel,
+                        drawingSheet.DrgType,
+                        drawingSheet.DrgRole,
+                        sheet.SheetNumber,
+                        drawingSheet.DrgName,
+                        drawingSheet.DrgRev,
+                        drawingSheet.DrgStatus,
+                        drawingSheet.DrgStatusDescription,
+                        "xlsx")
+                    : null;
+
                 var displayFileName = pdfFileName ?? dwgFileName ?? dwfFileName ?? _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
                     _settingsService.GlobalSettings.ProjectNumber,
                     _settingsService.GlobalSettings.ProjectIdentifier,
@@ -1491,7 +1544,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
                 if (exportXLSX)
                 {
-                    ExportSheetToXLSX(drawingSheet, sheet, views, displayFileName, totalSheets);
+                    ExportSheetToXLSX(drawingSheet, sheet, views, xlsxFileName, totalSheets);
                 }
 
                 if (AbortFlag) 
@@ -1568,7 +1621,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         }
 
         var checkResults = await _exportFileCheckService
-            .CheckExportFilesAsync(targetSheets, EnablePerSheetExportFormats, ExportPDF, ExportDWG, ExportDWF);
+            .CheckExportFilesAsync(targetSheets, EnablePerSheetExportFormats, ExportPDF, ExportDWG, ExportDWF, ExportXLSX);
 
         SetFileCheckResults(checkResults);
 
@@ -1717,13 +1770,13 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 return;
             }
 
-            //TODO find a way to check for the existance of the XLSX file as well. Currently the check is only for PDF, DWG and DWF files.
             var results = await _exportFileCheckService.CheckExportFilesAsync(
                 targetSheets,
                 EnablePerSheetExportFormats,
                 ExportPDF,
                 ExportDWG,
                 ExportDWF,
+                ExportXLSX,
                 cancellationToken);
 
             if (cancellationToken.IsCancellationRequested)
@@ -1748,7 +1801,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
         return EnablePerSheetExportFormats
             ? SelectedDrawingSheets
                 .Cast<DrawingSheetModel>()
-                .Where(x => x.ExportPDF == true || x.ExportDWG == true || x.ExportDWF == true)
+                .Where(x => x.ExportPDF == true || x.ExportDWG == true || x.ExportDWF == true || x.ExportXLSX == true)
                 .ToList()
             : SelectedDrawingSheets
                 .Cast<DrawingSheetModel>()
@@ -1758,7 +1811,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     private List<DrawingSheetModel> GetTargetSheetsForProcessing()
     {
         return EnablePerSheetExportFormats
-            ? DrawingSheets.Where(x => x.ExportPDF == true || x.ExportDWG == true || x.ExportDWF == true).ToList()
+            ? DrawingSheets.Where(x => x.ExportPDF == true || x.ExportDWG == true || x.ExportDWF == true || x.ExportXLSX == true).ToList()
             : SelectedDrawingSheets.Cast<DrawingSheetModel>().ToList();
     }
 
@@ -1915,18 +1968,29 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 #endif
 
         //loop through all schedules on the sheet except revision schedules and export them to Excel 
-        var schedules = sheet.GetSchedulesOnSheet().Where(x => !x.IsTitleblockRevisionSchedule).ToList();
+        var schedules = sheet.GetSchedulesOnSheet()
+            .Where(x => !x.IsTitleblockRevisionSchedule)
+            .GroupBy(x => x.Id) // a split schedule has several instances on a sheet
+            .Select(x => x.First())
+            .ToList();
         if (schedules.Any())
         {
             foreach (var schedule in schedules)
             {
-                var scheduleName = schedule.Name.Replace("<", "").Replace(">", "").Replace(":", "").Replace("/", "").Replace("\\", "").Replace("*", "").Replace("?", "").Replace("\"", "").Replace("|", "");
-                var excelFilePath = Path.Combine(folderPath, $"{fileName}_{scheduleName}.xlsx");
-                var filePath = _exportXLSXService.ExportScheduleToExcel(schedule, excelFilePath, App.RevitDocument);
+                var excelFilePath = Path.Combine(folderPath, $"{schedule.Name.ToScheduleFileName(fileName)}.xlsx");
+
+                var filePath = _useExistingExportedFiles && File.Exists(excelFilePath)
+                    ? excelFilePath
+                    : _exportXLSXService.ExportScheduleToExcel(schedule, excelFilePath, App.RevitDocument);
 
                 DocumentModel xlsx = new DocumentModel(drawingSheet);
                 xlsx.FilePath = filePath;
                 _exportedFiles.Add(xlsx);
+
+                if (schedules.Count > 1)
+                {
+                    _filesExcludedFromCDE.Add(filePath);
+                }
             }
         }
 
@@ -1960,9 +2024,11 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
     {
         string folderPath = GetCDEFolderPath();
 
-        _logger.LogInformation("Copying {count} exported files to {folderPath}", _exportedFiles.Count, folderPath);
+        var documents = GetFilesForCDE();
 
-        foreach (var document in _exportedFiles)
+        _logger.LogInformation("Copying {count} exported files to {folderPath}", documents.Count, folderPath);
+
+        foreach (var document in documents)
         {
             var fileInfo = new System.IO.FileInfo(document.FilePath);
 
@@ -1997,6 +2063,10 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                     case ".dwf":
                         format = "DWF";
                         break;
+
+                    case ".xlsx":
+                        format = "XLSX";
+                        break;
                 }
 
                 folderPath = _settingsService.GlobalSettings.DrawingIssueStore2;
@@ -2025,8 +2095,17 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
 
     }
 
+    private List<DocumentModel> GetFilesForCDE() =>
+        _exportedFiles.Where(x => !_filesExcludedFromCDE.Contains(x.FilePath)).ToList();
+
     private void GenerateCDEImportFile()
     {
+        var documents = GetFilesForCDE();
+        if (documents.Count == 0)
+        {
+            return;
+        }
+
         string folderPath = GetCDEFolderPath();
         string excelFilePath = Path.Combine(folderPath, "ImportData.xlsx");
         bool columnHeaders = true;
@@ -2055,7 +2134,7 @@ internal partial class TransmittalViewModel : BaseViewModel, IStatusRequester, I
                 PreserveTypes = false
             };
 
-            worksheet.ImportData(_exportedFiles, importDataOptions);
+            worksheet.ImportData(documents, importDataOptions);
             worksheet.UsedRange.AutofitColumns();
 
             try

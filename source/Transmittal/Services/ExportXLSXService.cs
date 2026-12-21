@@ -61,7 +61,7 @@ internal class ExportXLSXService : IExportXLSXService
             return name;
         }
 
-        return name[..28] + "...";
+        return name.Substring(0, 28) + "...";
     }
 
     private void WriteSection(ViewSchedule exportSchedule, Autodesk.Revit.DB.SectionType body, IXLWorksheet worksheet)

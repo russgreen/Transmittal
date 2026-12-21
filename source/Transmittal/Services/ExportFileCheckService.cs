@@ -1,4 +1,5 @@
 using Transmittal.Enums;
+using Transmittal.Extensions;
 using Transmittal.Library.Extensions;
 using Transmittal.Library.Services;
 using Transmittal.Models;
@@ -23,6 +24,7 @@ internal class ExportFileCheckService : IExportFileCheckService
         bool exportPDF,
         bool exportDWG,
         bool exportDWF,
+        bool exportXLSX,
         CancellationToken cancellationToken = default)
     {
         if (sheets.Count == 0)
@@ -46,73 +48,43 @@ internal class ExportFileCheckService : IExportFileCheckService
                 var exportPdf = enablePerSheetExportFormats ? sheet.ExportPDF == true : exportPDF;
                 var exportDwg = enablePerSheetExportFormats ? sheet.ExportDWG == true : exportDWG;
                 var exportDwf = enablePerSheetExportFormats ? sheet.ExportDWF == true : exportDWF;
+                var exportXlsx = enablePerSheetExportFormats ? sheet.ExportXLSX == true : exportXLSX;
 
-                if (!exportPdf && !exportDwg && !exportDwf)
+                if (!exportPdf && !exportDwg && !exportDwf && !exportXlsx)
                 {
                     continue;
                 }
 
                 if (exportPdf)
                 {
-                    var pdfFileName = _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
-                        _settingsService.GlobalSettings.ProjectNumber,
-                        _settingsService.GlobalSettings.ProjectIdentifier,
-                        _settingsService.GlobalSettings.ProjectName,
-                        sheet.DrgOriginator,
-                        sheet.DrgVolume,
-                        sheet.DrgLevel,
-                        sheet.DrgType,
-                        sheet.DrgRole,
-                        sheet.DrgNumber,
-                        sheet.DrgName,
-                        sheet.DrgRev,
-                        sheet.DrgStatus,
-                        sheet.DrgStatusDescription,
-                        ".pdf");
+                    var pdfFileName = ParseSheetFileName(sheet, ".pdf");
 
                     results.Add(CreateResult(sheet, ExportFormatType.PDF, pdfFileName, ".pdf"));
                 }
 
                 if (exportDwg)
                 {
-                    var dwgFileName = _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
-                        _settingsService.GlobalSettings.ProjectNumber,
-                        _settingsService.GlobalSettings.ProjectIdentifier,
-                        _settingsService.GlobalSettings.ProjectName,
-                        sheet.DrgOriginator,
-                        sheet.DrgVolume,
-                        sheet.DrgLevel,
-                        sheet.DrgType,
-                        sheet.DrgRole,
-                        sheet.DrgNumber,
-                        sheet.DrgName,
-                        sheet.DrgRev,
-                        sheet.DrgStatus,
-                        sheet.DrgStatusDescription,
-                        ".dwg");
+                    var dwgFileName = ParseSheetFileName(sheet, ".dwg");
 
                     results.Add(CreateResult(sheet, ExportFormatType.DWG, dwgFileName, ".dwg"));
                 }
 
                 if (exportDwf)
                 {
-                    var dwfFileName = _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
-                        _settingsService.GlobalSettings.ProjectNumber,
-                        _settingsService.GlobalSettings.ProjectIdentifier,
-                        _settingsService.GlobalSettings.ProjectName,
-                        sheet.DrgOriginator,
-                        sheet.DrgVolume,
-                        sheet.DrgLevel,
-                        sheet.DrgType,
-                        sheet.DrgRole,
-                        sheet.DrgNumber,
-                        sheet.DrgName,
-                        sheet.DrgRev,
-                        sheet.DrgStatus,
-                        sheet.DrgStatusDescription,
-                        ".dwf");
+                    var dwfFileName = ParseSheetFileName(sheet, ".dwf");
 
                     results.Add(CreateResult(sheet, ExportFormatType.DWF, dwfFileName, ".dwf"));
+                }
+
+                // one file per schedule on the sheet
+                if (exportXlsx && sheet.ScheduleNames.Count > 0)
+                {
+                    var sheetFileName = ParseSheetFileName(sheet, ".xlsx");
+
+                    foreach (var scheduleName in sheet.ScheduleNames)
+                    {
+                        results.Add(CreateResult(sheet, ExportFormatType.XLSX, scheduleName.ToScheduleFileName(sheetFileName), ".xlsx"));
+                    }
                 }
             }
 
@@ -120,6 +92,25 @@ internal class ExportFileCheckService : IExportFileCheckService
 
             return results;
         });
+    }
+
+    private string ParseSheetFileName(DrawingSheetModel sheet, string extension)
+    {
+        return _settingsService.GlobalSettings.FileNameFilter.ParseFilename(
+            _settingsService.GlobalSettings.ProjectNumber,
+            _settingsService.GlobalSettings.ProjectIdentifier,
+            _settingsService.GlobalSettings.ProjectName,
+            sheet.DrgOriginator,
+            sheet.DrgVolume,
+            sheet.DrgLevel,
+            sheet.DrgType,
+            sheet.DrgRole,
+            sheet.DrgNumber,
+            sheet.DrgName,
+            sheet.DrgRev,
+            sheet.DrgStatus,
+            sheet.DrgStatusDescription,
+            extension);
     }
 
     private ExportFileCheckResult CreateResult(DrawingSheetModel sheet, ExportFormatType exportFormatType, string fileName, string extension)
