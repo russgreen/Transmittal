@@ -1,7 +1,6 @@
-﻿using Humanizer;
-using System;
+﻿using System;
 using Transmittal.Library.Extensions;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+using Transmittal.Library.Models;
 
 
 namespace Transmittal.Library.Tests;
@@ -108,6 +107,93 @@ public class NamingExtensionsTests
 
         // Assert
         await Assert.That(result).IsEqualTo("0001-PDF");
+    }
+
+    [Test]
+    [Arguments("FloorPlan", "Floor Plan")]
+    [Arguments("SiteAnalysisPlan", "SiteAnalysisPlan")]
+    [Arguments("LevelK38WallTypesPlan", "Level K38 Wall Types Plan")]
+    [Arguments("ForCoOrdination", "for co-ordination")]
+    [Arguments("01GroundFloor", "01 - Ground Floor")]
+    public async Task ToCompactName_ShouldPreserveFilenameIdentifierBehavior(string expected, string input)
+    {
+        var result = input.ToCompactName();
+
+        await Assert.That(result).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ToCompactName_ShouldPreserveEmptyInput()
+    {
+        await Assert.That(string.Empty.ToCompactName()).IsEmpty();
+    }
+
+    [Test]
+    public async Task ToCompactName_ShouldRejectNullInput()
+    {
+        await Assert.That(() => ((string)null!).ToCompactName()).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    [Arguments("Floor Plan", "FloorPlan")]
+    [Arguments("Site Analysis Plan", "SiteAnalysisPlan")]
+    [Arguments("Level K 38 Wall Types Plan", "LevelK38WallTypesPlan")]
+    [Arguments("HTML Plan 2", "HTMLPlan2")]
+    [Arguments("01 Ground Floor", "01GroundFloor")]
+    [Arguments("A 101 Floor Plan", "A101FloorPlan")]
+    public async Task ToDisplayName_ShouldPreserveSheetNameBehavior(string expected, string input)
+    {
+        var result = input.ToDisplayName();
+
+        await Assert.That(result).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ToDisplayName_ShouldPreserveEmptyInput()
+    {
+        await Assert.That(string.Empty.ToDisplayName()).IsEmpty();
+    }
+
+    [Test]
+    public async Task ToDisplayName_ShouldRejectNullInput()
+    {
+        await Assert.That(() => ((string)null!).ToDisplayName()).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    [Arguments("For Information", "FOR INFORMATION")]
+    [Arguments("For Co-Ordination", "for co-ordination")]
+    [Arguments("Preliminary Wip", "PRELIMINARY WIP")]
+    [Arguments("Aim Authorization", "AIM AUTHORIZATION")]
+    public async Task ToTitleCase_ShouldPreserveDocumentStatusBehavior(string expected, string input)
+    {
+        var result = input.ToTitleCase();
+
+        await Assert.That(result).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ToTitleCase_ShouldPreserveEmptyInput()
+    {
+        await Assert.That(string.Empty.ToTitleCase()).IsEmpty();
+    }
+
+    [Test]
+    public async Task ToTitleCase_ShouldRejectNullInput()
+    {
+        await Assert.That(() => ((string)null!).ToTitleCase()).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task DocumentStatus_ShouldUseTitleCasedDescription()
+    {
+        var document = new DocumentModel
+        {
+            DrgStatus = "S3",
+            DrgStatusDescription = "FOR REVIEW AND COMMENT"
+        };
+
+        await Assert.That(document.DocumentStatus).IsEqualTo("S3 - For Review And Comment");
     }
 
     [Test]

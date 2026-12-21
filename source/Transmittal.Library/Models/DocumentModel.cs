@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
+using Transmittal.Library.Extensions;
 using Transmittal.Library.Validation;
-using Humanizer;
 
 namespace Transmittal.Library.Models;
 public class DocumentModel : TransmittalItemModel
@@ -13,7 +13,7 @@ public class DocumentModel : TransmittalItemModel
 
     public DocumentTypeModel DocumentType { get; set; }
 
-    public string DocumentStatus => string.IsNullOrEmpty(DrgStatusDescription) ? DrgStatus : $"{DrgStatus} - {DrgStatusDescription.Transform(To.LowerCase, To.TitleCase)}";
+    public string DocumentStatus => string.IsNullOrEmpty(DrgStatusDescription) ? DrgStatus : $"{DrgStatus} - {DrgStatusDescription.ToTitleCase()}";
 
     public DocumentModel()
     {

@@ -1,5 +1,4 @@
-﻿using Humanizer;
-using System.IO;
+﻿using System.IO;
 using System.Text.RegularExpressions;
 using Transmittal.Library.Models;
 using Transmittal.Library.Extensions;
@@ -40,7 +39,7 @@ public static class FilenameParser
 
                     if (groupName == "SheetName")
                     {
-                        documentProperties.Add(groupName, group.Value.Humanize().Titleize());
+                        documentProperties.Add(groupName, group.Value.ToDisplayName());
                         continue;
                     }
 

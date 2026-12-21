@@ -1,5 +1,5 @@
-﻿using Humanizer;
-using System.Globalization;
+﻿using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Transmittal.Library.Extensions;
@@ -120,7 +120,7 @@ public static class NamingExtensions
            { "<ProjNo>", projNo },
            { "<ProjName>", projName },
            { "<SheetNo>", sheetNo },
-           { "<SheetName>", sheetName.Dehumanize().Replace(" ", "")  },
+           { "<SheetName>", sheetName.ToCompactName() },
            { "<SheetName2>", sheetName },
            { "<Rev>", rev },
            { "<Status>", status },
@@ -218,6 +218,99 @@ public static class NamingExtensions
         return inputString;
     }
 
+    public static string ToCompactName(this string value)
+    {
+        if (value is null)
+        {
+            throw new ArgumentNullException(nameof(value));
+        }
+
+        var result = new StringBuilder(value.Length);
+        var capitalizeNextCharacter = true;
+
+        foreach (var character in value)
+        {
+            if (!char.IsLetterOrDigit(character))
+            {
+                capitalizeNextCharacter = true;
+                continue;
+            }
+
+            if (capitalizeNextCharacter && char.IsLetter(character))
+            {
+                result.Append(char.ToUpperInvariant(character));
+            }
+            else
+            {
+                result.Append(character);
+            }
+
+            capitalizeNextCharacter = false;
+        }
+
+        return result.ToString();
+    }
+
+    public static string ToDisplayName(this string value)
+    {
+        if (value is null)
+        {
+            throw new ArgumentNullException(nameof(value));
+        }
+
+        if (value.Length == 0)
+        {
+            return value;
+        }
+
+        var normalizedValue = new StringBuilder(value.Length * 2);
+
+        for (var index = 0; index < value.Length; index++)
+        {
+            var currentCharacter = value[index];
+
+            if (!char.IsLetterOrDigit(currentCharacter))
+            {
+                normalizedValue.Append(' ');
+                continue;
+            }
+
+            if (index > 0 && RequiresWordBoundary(value, index))
+            {
+                normalizedValue.Append(' ');
+            }
+
+            normalizedValue.Append(currentCharacter);
+        }
+
+        var words = normalizedValue
+            .ToString()
+            .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+        var titleCase = CultureInfo.InvariantCulture.TextInfo;
+
+        return string.Join(
+            " ",
+            words.Select(word => KnownAcronyms.Contains(word)
+                ? word
+                : titleCase.ToTitleCase(word.ToLowerInvariant())));
+    }
+
+    public static string ToTitleCase(this string value)
+    {
+        if (value is null)
+        {
+            throw new ArgumentNullException(nameof(value));
+        }
+
+        if (value.Length == 0)
+        {
+            return value;
+        }
+
+        var textInfo = CultureInfo.CurrentCulture.TextInfo;
+        return textInfo.ToTitleCase(value.ToLower(CultureInfo.CurrentCulture));
+    }
+
     public static bool IsValidEmailAddress(this string inputString)
     {
         if (string.IsNullOrWhiteSpace(inputString))
@@ -271,4 +364,47 @@ public static class NamingExtensions
 
         return match.Groups[1].Value + domainName;
     }
+
+    private static bool RequiresWordBoundary(string value, int index)
+    {
+        var previousCharacter = value[index - 1];
+        var currentCharacter = value[index];
+
+        if (!char.IsLetterOrDigit(previousCharacter))
+        {
+            return false;
+        }
+
+        if (char.IsDigit(currentCharacter) && char.IsLetter(previousCharacter))
+        {
+            return true;
+        }
+
+        if (!char.IsUpper(currentCharacter))
+        {
+            return false;
+        }
+
+        if (char.IsLower(previousCharacter) || char.IsDigit(previousCharacter))
+        {
+            return true;
+        }
+
+        return index + 1 < value.Length &&
+               char.IsUpper(previousCharacter) &&
+               char.IsLower(value[index + 1]);
+    }
+
+    private static readonly HashSet<string> KnownAcronyms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "BIM",
+        "DWF",
+        "DWG",
+        "DXF",
+        "HTML",
+        "HVAC",
+        "IFC",
+        "MEP",
+        "PDF"
+    };
 }
