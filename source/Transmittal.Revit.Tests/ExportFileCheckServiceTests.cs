@@ -114,7 +114,7 @@ public class ExportFileCheckServiceTests
         var sheets = new List<DrawingSheetModel>();
 
         var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false, 
-            exportPDF: true, exportDWG: false, exportDWF: false);
+            exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
         await Assert.That(results).IsEmpty();
     }
@@ -132,7 +132,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: false, exportDWF: false);
+                exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(1);
             await Assert.That(results[0].FileExists).IsFalse();
@@ -166,7 +166,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: false, exportDWF: false);
+                exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(1);
             await Assert.That(results[0].FileExists).IsTrue();
@@ -210,7 +210,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: false, exportDWF: false);
+                exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(2);
             
@@ -240,7 +240,7 @@ public class ExportFileCheckServiceTests
         sheet.DrgProj = "PRJ1";
 
         var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheet },
-            enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false);
+            enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
         await Assert.That(results).Count().IsEqualTo(1);
         await Assert.That(results[0].Project).IsEqualTo("PRJ1");
@@ -272,7 +272,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheetL00, sheetL01 },
-                enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false);
+                enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(2);
 
@@ -311,7 +311,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: true, exportDWF: true);
+                exportPDF: true, exportDWG: true, exportDWF: true, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(3);
             
@@ -350,7 +350,7 @@ public class ExportFileCheckServiceTests
         {
             // When enablePerSheetExportFormats is true, it should use sheet's settings
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: true,
-                exportPDF: false, exportDWG: true, exportDWF: true);
+                exportPDF: false, exportDWG: true, exportDWF: true, exportXLSX: false);
 
             // Should only check PDF because sheet.ExportPDF is true
             await Assert.That(results).Count().IsEqualTo(1);
@@ -382,7 +382,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: true,
-                exportPDF: false, exportDWG: false, exportDWF: false);
+                exportPDF: false, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             // Should return empty because no formats are enabled
             await Assert.That(results).IsEmpty();
@@ -416,7 +416,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: false, exportDWF: false);
+                exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(2);
             
@@ -450,7 +450,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: false, exportDWF: false);
+                exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(2);
             
@@ -491,7 +491,7 @@ public class ExportFileCheckServiceTests
         try
         {
             var results = await sut.CheckExportFilesAsync(sheets, enablePerSheetExportFormats: false,
-                exportPDF: true, exportDWG: false, exportDWF: false);
+                exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: false);
 
             await Assert.That(results).Count().IsEqualTo(1);
             
@@ -510,6 +510,95 @@ public class ExportFileCheckServiceTests
                 Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Test]
+    public async Task CheckExportFilesAsync_WithSchedules_ReportsEachScheduleFile()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ExportTest_{Guid.NewGuid()}");
+        var settingsService = CreateMockSettingsService(drawingIssueStore: tempDir);
+        var sut = CreateExportFileCheckService(settingsService);
+
+        var sheet = CreateDrawingSheet();
+        sheet.ScheduleNames = new[] { "Door Schedule", "Window Schedule" };
+
+        // Only the window schedule has been exported
+        var existingPath = BuildExpectedOutputPath(settingsService, sheet, ExportFormatType.XLSX, "_Window Schedule.xlsx");
+        Directory.CreateDirectory(Path.GetDirectoryName(existingPath)!);
+        File.WriteAllText(existingPath, "test");
+
+        try
+        {
+            var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheet },
+                enablePerSheetExportFormats: false, exportPDF: false, exportDWG: false, exportDWF: false, exportXLSX: true);
+
+            await Assert.That(results).Count().IsEqualTo(2);
+            await Assert.That(results[0].FileExists).IsFalse();
+            await Assert.That(results[1].FileExists).IsTrue();
+            await Assert.That(results[1].OutputPath).IsEqualTo(existingPath);
+            await Assert.That(results[1].ExportFormat).IsEqualTo(ExportFormatType.XLSX);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task CheckExportFilesAsync_WithNoSchedulesOnSheet_ReturnsNoXlsxResults()
+    {
+        var sut = CreateExportFileCheckService(CreateMockSettingsService());
+
+        var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { CreateDrawingSheet() },
+            enablePerSheetExportFormats: false, exportPDF: false, exportDWG: false, exportDWF: false, exportXLSX: true);
+
+        await Assert.That(results).IsEmpty();
+    }
+
+    [Test]
+    public async Task CheckExportFilesAsync_RemovesIllegalCharactersFromScheduleName()
+    {
+        var sut = CreateExportFileCheckService(CreateMockSettingsService());
+
+        var sheet = CreateDrawingSheet();
+        sheet.ScheduleNames = new[] { "<Doors/Windows: \"All\"?>" };
+
+        var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheet },
+            enablePerSheetExportFormats: false, exportPDF: false, exportDWG: false, exportDWF: false, exportXLSX: true);
+
+        await Assert.That(Path.GetFileName(results[0].OutputPath)).EndsWith("_DoorsWindows All.xlsx");
+    }
+
+    [Test]
+    public async Task CheckExportFilesAsync_WithExtTagInFilter_UsesXlsxExtensionForScheduleFiles()
+    {
+        var sut = CreateExportFileCheckService(CreateMockSettingsService(fileNameFilter: "<SheetNo>-<Ext>"));
+
+        var sheet = CreateDrawingSheet(sheetNumber: "0001");
+        sheet.ScheduleNames = new[] { "Door Schedule" };
+
+        var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheet },
+            enablePerSheetExportFormats: false, exportPDF: true, exportDWG: false, exportDWF: false, exportXLSX: true);
+
+        var xlsxResult = results.First(r => r.ExportFormat == ExportFormatType.XLSX);
+
+        await Assert.That(Path.GetFileName(xlsxResult.OutputPath)).IsEqualTo("0001-XLSX_Door Schedule.xlsx");
+    }
+
+    [Test]
+    public async Task CheckExportFilesAsync_WithPerSheetXlsxOnly_ChecksOnlyScheduleFiles()
+    {
+        var sut = CreateExportFileCheckService(CreateMockSettingsService());
+
+        var sheet = CreateDrawingSheet();
+        sheet.ExportPDF = false;
+        sheet.ExportXLSX = true;
+        sheet.ScheduleNames = new[] { "Door Schedule" };
+
+        var results = await sut.CheckExportFilesAsync(new List<DrawingSheetModel> { sheet },
+            enablePerSheetExportFormats: true, exportPDF: true, exportDWG: true, exportDWF: true, exportXLSX: false);
+
+        await Assert.That(results).Count().IsEqualTo(1);
+        await Assert.That(results[0].ExportFormat).IsEqualTo(ExportFormatType.XLSX);
+    }
 }
-
-

@@ -1,4 +1,6 @@
 ﻿using Autodesk.Revit.DB;
+using Nice3point.Revit.Extensions;
+using Nice3point.Revit.Extensions.Runtime;
 using Transmittal.Models;
 
 namespace Transmittal.Extensions;
@@ -17,6 +19,19 @@ internal static class SheetExtensions
             .OfClass(typeof(FamilyInstance))
             .Cast<FamilyInstance>()
             .FirstOrDefault(fi => fi.OwnerViewId == sheet.Id);
+    }
+
+    public static List<ViewSchedule> GetSchedulesOnSheet(this ViewSheet sheet)
+    {
+        var schedules = sheet.Document.CollectElements()
+            .OfClass(typeof(ScheduleSheetInstance))
+            .Cast<ScheduleSheetInstance>()
+            .Where(vs => vs.OwnerViewId == sheet.Id)
+            .Select(sheetSchedule => sheet.Document.GetElement(sheetSchedule.ScheduleId))
+            .OfType<ViewSchedule>()
+            .ToList();
+
+        return schedules;
     }
 
     public static string GetPaperSize(this ViewSheet sheet)

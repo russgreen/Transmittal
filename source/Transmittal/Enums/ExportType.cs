@@ -3,5 +3,6 @@ public enum ExportFormatType
 {
     PDF,
     DWF,
-    DWG
+    DWG,
+    XLSX
 }

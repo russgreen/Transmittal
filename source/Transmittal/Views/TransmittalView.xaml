@@ -108,7 +108,7 @@
                                         <ImageBrush ImageSource="{Binding Mode=OneWay, Source={StaticResource FileDWGImage}}"/>
                                     </Button.Background>
                                 </Button>
-                                <Button Padding="10,1,10,1" Width="30" 
+                                <Button Margin="0,0,10,0" Width="30" 
                                         Style="{StaticResource ButtonImageStyle}"
                                         Visibility="{Binding EnablePerSheetExportFormats, Converter={StaticResource BooleanToVisibilityConverter}}"
                                         Command="{Binding ToggleDWFCommand}"
@@ -117,6 +117,16 @@
                                         <ImageBrush ImageSource="{Binding Mode=OneWay, Source={StaticResource FileDWFImage}}"/>
                                     </Button.Background>
                                 </Button>
+                                <Button Width="30" 
+                                        Style="{StaticResource ButtonImageStyle}"
+                                        Visibility="{Binding EnablePerSheetExportFormats, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        Command="{Binding ToggleXLSXCommand}"
+                                        ToolTip="Set the selected sheets to export schedules to XLSX format">
+                                    <Button.Background>
+                                        <ImageBrush ImageSource="{Binding Mode=OneWay, Source={StaticResource FileXLSXImage}}"/>
+                                    </Button.Background>
+                                </Button>
+
                             </StackPanel>
                         </Grid>
 
@@ -275,9 +285,8 @@
                             </mc:Fallback>
                         </mc:AlternateContent>
 
-
-                      <GroupBox Header="PDF Export Options" 
-                      Margin="0,5,0,0" 
+                        <GroupBox Header="PDF Export Options" 
+                      Margin="0,5,0,5" 
                       Padding="2"
                       IsEnabled="{Binding IsChecked, ElementName=checkBoxExportPDF}"
                       Style="{DynamicResource GroupBoxStyled}">
@@ -320,6 +329,13 @@
                                 </StackPanel>
                             </Grid>
                         </GroupBox>
+
+                        <CheckBox x:Name="checkBoxExportXLSX" Grid.Row="0" Grid.Column="0" 
+                                      Content="Export Schedules on Sheets to XLSX" 
+                                      IsChecked="{Binding ExportXLSX}"
+                                      IsEnabled="{Binding EnablePerSheetExportFormats, Converter={StaticResource InverseBooleanConverter}}"
+                                      Command="{Binding GetFormatCountCommand, Mode=OneWay}"/>
+                        
                     </StackPanel>
                 </Grid>
 

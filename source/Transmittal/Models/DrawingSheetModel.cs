@@ -9,6 +9,11 @@ public partial class DrawingSheetModel : TransmittalItemModel
     public ElementId ID { get; set; }
     public string IssueDate { get; set; }
 
+    /// <summary>
+    /// Names of the schedules placed on the sheet, excluding titleblock revision schedules.
+    /// </summary>
+    public IReadOnlyList<string> ScheduleNames { get; set; } = Array.Empty<string>();
+
     [ObservableProperty]
     private string _revDate;
 
@@ -26,4 +31,7 @@ public partial class DrawingSheetModel : TransmittalItemModel
 
     [ObservableProperty]
     private bool? _exportDWF = null;
+
+    [ObservableProperty]
+    private bool? _exportXLSX = null;
 }
