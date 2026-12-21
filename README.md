@@ -5,7 +5,7 @@
 
 ![GitHub last commit](https://img.shields.io/github/last-commit/russgreen/transmittal) ![License](https://img.shields.io/badge/License-GPL%20v3-blue.svg)
 
-Transmittal is a comprehensive document management solution for Autodesk® Revit® that provides a wizard interface to assist with setting revisions, managing drawing sheet status, and publishing selected sheets to PDF, DWF, and DWG formats. The solution also includes a standalone desktop application for managing transmittals outside of Revit and can record transmittal history in a SQLite database with reporting capabilities.
+Transmittal is a comprehensive document management solution for Autodesk® Revit® that provides a wizard interface to assist with setting revisions, managing drawing sheet status, and publishing selected sheets to PDF, DWF, DWG, and XLSX schedule formats. The solution also includes a standalone desktop application for managing transmittals outside of Revit and can record transmittal history in a SQLite database with reporting capabilities.
 
 > **Note for Revit 2021 users**: To use Transmittal with Revit 2021 the freeware PDF24 printer must be installed.  This is not required for Revit 2022 and later. The PDF24 printer can be downloaded from https://download.pdf24.org/pdf24-creator-11.11.1-x64.msi
 
@@ -33,6 +33,7 @@ Transmittal is a comprehensive document management solution for Autodesk® Revit
 ### Revit Add-in
 - **Sheet Management**: Set revisions and status of drawing sheets
 - **Multi-format Export**: Publish sheets to PDF, DWF, and DWG formats
+- **Schedule Export**: Export schedules placed on selected sheets to XLSX workbooks
 - **ISO 19650 Compliance**: Support for ISO 19650 naming conventions and metadata
 - **Custom Parameters**: Extensive support for custom project and sheet parameters
 - **Batch Processing**: Process multiple sheets efficiently

@@ -8,7 +8,7 @@ nav_order: 1
 # Transmittal
 {: .no_toc }
 
-Transmittal is a drawing issue tool for Autodesk® Revit®. Its wizard sets revisions and status on your sheets, exports them to PDF, DWG and DWF, and records who received what in a per-project database.
+Transmittal is a drawing issue tool for Autodesk® Revit®. Its wizard sets revisions and status on your sheets, exports them to PDF, DWG, DWF and XLSX, and records who received what in a per-project database.
 
 [Download the latest release](https://github.com/russgreen/Transmittal/releases){: .btn .btn-primary }
 [Get started]({{ '/getting-started/' | relative_url }}){: .btn }

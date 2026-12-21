@@ -54,7 +54,7 @@ That is the default filename rule. The default CDE rule is the same without `<St
 
 | Tag | Replaced with |
 |:---|:---|
-| `<Format>` | Export format: `PDF`, `DWG` or `DWF` |
+| `<Format>` | Export format: `PDF`, `DWG`, `DWF` or `XLSX` |
 | `<Package>` | Package parameter (sheet) |
 | `<SheetCollection>` | Sheet collection name (Revit 2025 and later) |
 | `<DateYY>`, `<DateYYYY>`, `<DateMM>`, `<DateDD>` | As above |

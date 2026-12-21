@@ -58,7 +58,7 @@ Select **Sheet status** to set the status code and status description on the sel
 
 ### Choose formats per sheet
 
-By default every selected sheet is exported in all the formats you pick on the next page. To choose formats sheet by sheet, tick **Enable Per Sheet Export Formats**, then use the PDF, DWG and DWF buttons to set the selected sheets. Transmittal remembers this option.
+By default every selected sheet is exported in all the formats you pick on the next page. To choose formats sheet by sheet, tick **Enable Per Sheet Export Formats**, then use the PDF, DWG, DWF and XLSX buttons to set the selected sheets. Transmittal remembers this option.
 
 ### ISO 19650 checks
 
@@ -66,7 +66,9 @@ If **Enforce ISO19650 parameter values** is on, **Next** stays disabled until ev
 
 ## 2. Export formats
 
-Tick PDF, DWG, DWF or any combination, and set the options for each. See [Export options]({{ '/revit-addin/export-options/' | relative_url }}).
+Tick PDF, DWG, DWF, XLSX or any combination, and set the options for each. See [Export options]({{ '/revit-addin/export-options/' | relative_url }}).
+
+**Export Schedules on Sheets to XLSX** exports each schedule placed on a selected sheet to a separate `.xlsx` workbook. Titleblock revision schedules are excluded. The schedule name and sheet filename identify the output file.
 
 {% include screenshot.html name="ExportFormats" alt="The Export Formats page of the wizard" fallback="https://user-images.githubusercontent.com/1886088/176995613-9f557596-013f-4e5b-aa43-ec3ddf33f2fc.png" %}
 

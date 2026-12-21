@@ -1,6 +1,6 @@
 ---
 title: Export options
-description: "PDF, DWG and DWF export options in the Transmittal wizard."
+description: "PDF, DWG, DWF and XLSX export options in the Transmittal wizard."
 permalink: /revit-addin/export-options/
 parent: Revit add-in
 nav_order: 1
@@ -53,3 +53,14 @@ The starting values come from the model's DWG export setup.
 - View links in blue
 - Hide reference and work planes, unreferenced view tags, crop boundaries and scope boxes
 - Image quality, raster quality and colours
+
+## XLSX
+
+**Export Schedules on Sheets to XLSX** exports the schedules placed on each selected sheet as Excel workbooks.
+The export excludes titleblock revision schedules.
+Split instances of the same schedule are written once.
+
+The workbook name combines the schedule name with the sheet filename.
+For example, a schedule named `Door Schedule` on a sheet named `A101_Ground Floor` is saved as `A101_Ground Floor_Door Schedule.xlsx`.
+Invalid filename characters in schedule names are removed.
+XLSX files use the `<Format>` folder and filename rules configured in [Settings]({{ '/settings/' | relative_url }}).
